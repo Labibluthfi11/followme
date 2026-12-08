@@ -308,7 +308,7 @@ class _LoginScreenState extends State<LoginScreen>
 
     await showGeneralDialog<void>(
       context: context,
-      barrierDismissible: true,
+      barrierDismissible: false,
       barrierLabel: 'Forgot Password',
       transitionDuration: const Duration(milliseconds: 400),
       pageBuilder: (context, anim1, anim2) {
@@ -319,313 +319,359 @@ class _LoginScreenState extends State<LoginScreen>
           scale: Curves.easeOutBack.transform(anim1.value),
           child: Opacity(
             opacity: anim1.value,
-            child: Dialog(
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              child: StatefulBuilder(
-                builder: (context, setDialogState) {
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                      child: Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFFEFD),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: const Color(0xFFE9EDF2)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(
-                                0xFF7C3A2D,
-                              ).withValues(alpha: 0.12),
-                              blurRadius: 20,
-                              spreadRadius: 5,
-                            ),
-                          ],
-                        ),
-                        child: Form(
-                          key: formKey,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                step == 1
-                                    ? 'Reset Password'
-                                    : step == 2
-                                    ? 'Verifikasi OTP'
-                                    : 'Password Baru',
-                                style: const TextStyle(
-                                  color: Color(0xFF263238),
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Poppins',
-                                ),
+            child: PopScope(
+              canPop: step == 1 && !isLoading,
+              child: Dialog(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                child: StatefulBuilder(
+                  builder: (context, setDialogState) {
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                        child: Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFEFD),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: const Color(0xFFE9EDF2)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(
+                                  0xFF7C3A2D,
+                                ).withValues(alpha: 0.12),
+                                blurRadius: 20,
+                                spreadRadius: 5,
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                step == 1
-                                    ? 'Masukkan email akun Anda.'
-                                    : step == 2
-                                    ? 'Masukkan 6 digit kode OTP.'
-                                    : 'Buat sandi baru yang aman.',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Color(0xFF8A939B),
-                                  fontSize: 13,
-                                  fontFamily: 'Poppins',
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-
-                              if (step == 1)
-                                TextFormField(
-                                  controller: emailController,
+                            ],
+                          ),
+                          child: Form(
+                            key: formKey,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  step == 1
+                                      ? 'Reset Password'
+                                      : step == 2
+                                      ? 'Verifikasi OTP'
+                                      : 'Password Baru',
                                   style: const TextStyle(
                                     color: Color(0xFF263238),
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: 'Poppins',
                                   ),
-                                  decoration: InputDecoration(
-                                    filled: true,
-                                    fillColor: const Color(0xFFF8FAFC),
-                                    hintText: 'Email',
-                                    hintStyle: const TextStyle(
-                                      color: Color(0xFF8A939B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                      borderSide: const BorderSide(
-                                        color: Color(0xFFE9EDF2),
-                                      ),
-                                    ),
-                                  ),
-                                  validator: PasswordValidation.email,
                                 ),
-
-                              if (step == 2)
-                                TextFormField(
-                                  controller: otpController,
-                                  style: const TextStyle(
-                                    color: Color(0xFF263238),
-                                    letterSpacing: 4,
-                                  ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  step == 1
+                                      ? 'Masukkan email akun Anda.'
+                                      : step == 2
+                                      ? 'Masukkan 6 digit kode OTP.'
+                                      : 'Buat sandi baru yang aman.',
                                   textAlign: TextAlign.center,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                  ],
-                                  maxLength: 6,
-                                  decoration: InputDecoration(
-                                    filled: true,
-                                    fillColor: const Color(0xFFF8FAFC),
-                                    hintText: '000000',
-                                    hintStyle: const TextStyle(
-                                      color: Color(0xFF8A939B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                      borderSide: const BorderSide(
-                                        color: Color(0xFFE9EDF2),
-                                      ),
-                                    ),
-                                    counterText: "",
-                                  ),
-                                  validator: PasswordValidation.otp,
-                                ),
-
-                              if (step == 3) ...[
-                                TextFormField(
-                                  controller: newPasswordController,
-                                  obscureText: !showNewPassword,
                                   style: const TextStyle(
-                                    color: Color(0xFF263238),
+                                    color: Color(0xFF8A939B),
+                                    fontSize: 13,
+                                    fontFamily: 'Poppins',
                                   ),
-                                  decoration: InputDecoration(
-                                    filled: true,
-                                    fillColor: const Color(0xFFF8FAFC),
-                                    hintText: 'Password Baru',
-                                    hintStyle: const TextStyle(
-                                      color: Color(0xFF8A939B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                      borderSide: const BorderSide(
-                                        color: Color(0xFFE9EDF2),
-                                      ),
-                                    ),
-                                    suffixIcon: IconButton(
-                                      icon: Icon(
-                                        showNewPassword
-                                            ? Icons.visibility
-                                            : Icons.visibility_off,
-                                        color: const Color(0xFF8A939B),
-                                      ),
-                                      onPressed: () => setDialogState(
-                                        () =>
-                                            showNewPassword = !showNewPassword,
-                                      ),
-                                    ),
-                                  ),
-                                  validator: PasswordValidation.newPassword,
                                 ),
-                                const SizedBox(height: 12),
-                                TextFormField(
-                                  controller: confirmPasswordController,
-                                  obscureText: !showConfirmPassword,
-                                  style: const TextStyle(
-                                    color: Color(0xFF263238),
-                                  ),
-                                  decoration: InputDecoration(
-                                    filled: true,
-                                    fillColor: const Color(0xFFF8FAFC),
-                                    hintText: 'Konfirmasi Password',
-                                    hintStyle: const TextStyle(
-                                      color: Color(0xFF8A939B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                      borderSide: const BorderSide(
-                                        color: Color(0xFFE9EDF2),
-                                      ),
-                                    ),
-                                    suffixIcon: IconButton(
-                                      icon: Icon(
-                                        showConfirmPassword
-                                            ? Icons.visibility
-                                            : Icons.visibility_off,
-                                        color: const Color(0xFF8A939B),
-                                      ),
-                                      onPressed: () => setDialogState(
-                                        () => showConfirmPassword =
-                                            !showConfirmPassword,
-                                      ),
-                                    ),
-                                  ),
-                                  validator: (v) =>
-                                      PasswordValidation.confirmation(
-                                        v,
-                                        newPasswordController.text,
-                                      ),
-                                ),
-                              ],
+                                const SizedBox(height: 24),
 
-                              const SizedBox(height: 24),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 50,
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF172B3A),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
+                                if (step == 1)
+                                  TextFormField(
+                                    controller: emailController,
+                                    style: const TextStyle(
+                                      color: Color(0xFF263238),
                                     ),
-                                    elevation: 0,
+                                    decoration: InputDecoration(
+                                      filled: true,
+                                      fillColor: const Color(0xFFF8FAFC),
+                                      hintText: 'Email',
+                                      hintStyle: const TextStyle(
+                                        color: Color(0xFF8A939B),
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                        borderSide: const BorderSide(
+                                          color: Color(0xFFE9EDF2),
+                                        ),
+                                      ),
+                                    ),
+                                    validator: PasswordValidation.email,
                                   ),
-                                  onPressed: isLoading
-                                      ? null
-                                      : () async {
-                                          if (!formKey.currentState!
-                                              .validate()) {
-                                            return;
-                                          }
-                                          setDialogState(
-                                            () => isLoading = true,
-                                          );
-                                          Map<String, dynamic> result = {};
 
-                                          if (step == 1) {
-                                            result = await apiService.sendOtp(
-                                              email: emailController.text
-                                                  .trim(),
+                                if (step == 2)
+                                  TextFormField(
+                                    controller: otpController,
+                                    style: const TextStyle(
+                                      color: Color(0xFF263238),
+                                      letterSpacing: 4,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    maxLength: 6,
+                                    decoration: InputDecoration(
+                                      filled: true,
+                                      fillColor: const Color(0xFFF8FAFC),
+                                      hintText: '000000',
+                                      hintStyle: const TextStyle(
+                                        color: Color(0xFF8A939B),
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                        borderSide: const BorderSide(
+                                          color: Color(0xFFE9EDF2),
+                                        ),
+                                      ),
+                                      counterText: "",
+                                    ),
+                                    validator: PasswordValidation.otp,
+                                  ),
+
+                                if (step == 2)
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      onPressed: isLoading
+                                          ? null
+                                          : () async {
+                                              setDialogState(
+                                                () => isLoading = true,
+                                              );
+                                              final resendResult =
+                                                  await apiService.sendOtp(
+                                                    email: emailController.text
+                                                        .trim(),
+                                                  );
+                                              if (!context.mounted) return;
+                                              otpController.clear();
+                                              setDialogState(
+                                                () => isLoading = false,
+                                              );
+                                              _showCustomAlert(
+                                                resendResult['message'] ??
+                                                    'Kode OTP baru telah dikirim.',
+                                                isSuccess:
+                                                    resendResult['success'] ==
+                                                    true,
+                                              );
+                                            },
+                                      child: const Text(
+                                        'Kirim ulang OTP',
+                                        style: TextStyle(
+                                          color: Color(0xFF172B3A),
+                                          fontFamily: 'Poppins',
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+
+                                if (step == 3) ...[
+                                  TextFormField(
+                                    controller: newPasswordController,
+                                    obscureText: !showNewPassword,
+                                    style: const TextStyle(
+                                      color: Color(0xFF263238),
+                                    ),
+                                    decoration: InputDecoration(
+                                      filled: true,
+                                      fillColor: const Color(0xFFF8FAFC),
+                                      hintText: 'Password Baru',
+                                      hintStyle: const TextStyle(
+                                        color: Color(0xFF8A939B),
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                        borderSide: const BorderSide(
+                                          color: Color(0xFFE9EDF2),
+                                        ),
+                                      ),
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          showNewPassword
+                                              ? Icons.visibility
+                                              : Icons.visibility_off,
+                                          color: const Color(0xFF8A939B),
+                                        ),
+                                        onPressed: () => setDialogState(
+                                          () => showNewPassword =
+                                              !showNewPassword,
+                                        ),
+                                      ),
+                                    ),
+                                    validator: PasswordValidation.newPassword,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: confirmPasswordController,
+                                    obscureText: !showConfirmPassword,
+                                    style: const TextStyle(
+                                      color: Color(0xFF263238),
+                                    ),
+                                    decoration: InputDecoration(
+                                      filled: true,
+                                      fillColor: const Color(0xFFF8FAFC),
+                                      hintText: 'Konfirmasi Password',
+                                      hintStyle: const TextStyle(
+                                        color: Color(0xFF8A939B),
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                        borderSide: const BorderSide(
+                                          color: Color(0xFFE9EDF2),
+                                        ),
+                                      ),
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          showConfirmPassword
+                                              ? Icons.visibility
+                                              : Icons.visibility_off,
+                                          color: const Color(0xFF8A939B),
+                                        ),
+                                        onPressed: () => setDialogState(
+                                          () => showConfirmPassword =
+                                              !showConfirmPassword,
+                                        ),
+                                      ),
+                                    ),
+                                    validator: (v) =>
+                                        PasswordValidation.confirmation(
+                                          v,
+                                          newPasswordController.text,
+                                        ),
+                                  ),
+                                ],
+
+                                const SizedBox(height: 24),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 50,
+                                  child: ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF172B3A),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      elevation: 0,
+                                    ),
+                                    onPressed: isLoading
+                                        ? null
+                                        : () async {
+                                            if (!formKey.currentState!
+                                                .validate()) {
+                                              return;
+                                            }
+                                            setDialogState(
+                                              () => isLoading = true,
                                             );
-                                            if (!mounted || !context.mounted) {
-                                              return;
-                                            }
-                                            if (result['success'] == true) {
-                                              setDialogState(() {
-                                                step = 2;
-                                                isLoading = false;
-                                              });
-                                              return;
-                                            }
-                                          } else if (step == 2) {
-                                            result = await apiService.verifyOtp(
-                                              email: emailController.text
-                                                  .trim(),
-                                              otp: otpController.text.trim(),
-                                            );
-                                            if (!mounted || !context.mounted) {
-                                              return;
-                                            }
-                                            if (result['success'] == true) {
-                                              setDialogState(() {
-                                                step = 3;
-                                                isLoading = false;
-                                              });
-                                              return;
-                                            }
-                                          } else {
-                                            result = await apiService
-                                                .resetPassword(
-                                                  email: emailController.text
-                                                      .trim(),
-                                                  otp: otpController.text
-                                                      .trim(),
-                                                  password:
-                                                      newPasswordController
-                                                          .text,
-                                                  passwordConfirmation:
-                                                      confirmPasswordController
-                                                          .text,
-                                                );
-                                            if (!mounted || !context.mounted) {
-                                              return;
-                                            }
-                                            if (result['success'] == true) {
-                                              await Provider.of<AuthProvider>(
-                                                context,
-                                                listen: false,
-                                              ).clearSessionLocally();
+                                            Map<String, dynamic> result = {};
+
+                                            if (step == 1) {
+                                              result = await apiService.sendOtp(
+                                                email: emailController.text
+                                                    .trim(),
+                                              );
                                               if (!mounted ||
                                                   !context.mounted) {
                                                 return;
                                               }
-                                              Navigator.of(context).pop();
-                                              _showCustomAlert(
-                                                result['message'] ??
-                                                    'Password berhasil direset. Silakan login kembali.',
-                                                isSuccess: true,
-                                              );
-                                              return;
+                                              if (result['success'] == true) {
+                                                setDialogState(() {
+                                                  step = 2;
+                                                  isLoading = false;
+                                                });
+                                                return;
+                                              }
+                                            } else if (step == 2) {
+                                              result = await apiService
+                                                  .verifyOtp(
+                                                    email: emailController.text
+                                                        .trim(),
+                                                    otp: otpController.text
+                                                        .trim(),
+                                                  );
+                                              if (!mounted ||
+                                                  !context.mounted) {
+                                                return;
+                                              }
+                                              if (result['success'] == true) {
+                                                setDialogState(() {
+                                                  step = 3;
+                                                  isLoading = false;
+                                                });
+                                                return;
+                                              }
+                                            } else {
+                                              result = await apiService
+                                                  .resetPassword(
+                                                    email: emailController.text
+                                                        .trim(),
+                                                    otp: otpController.text
+                                                        .trim(),
+                                                    password:
+                                                        newPasswordController
+                                                            .text,
+                                                    passwordConfirmation:
+                                                        confirmPasswordController
+                                                            .text,
+                                                  );
+                                              if (!mounted ||
+                                                  !context.mounted) {
+                                                return;
+                                              }
+                                              if (result['success'] == true) {
+                                                await Provider.of<AuthProvider>(
+                                                  context,
+                                                  listen: false,
+                                                ).clearSessionLocally();
+                                                if (!mounted ||
+                                                    !context.mounted) {
+                                                  return;
+                                                }
+                                                Navigator.of(context).pop();
+                                                _showCustomAlert(
+                                                  result['message'] ??
+                                                      'Password berhasil direset. Silakan login kembali.',
+                                                  isSuccess: true,
+                                                );
+                                                return;
+                                              }
                                             }
-                                          }
-                                          setDialogState(
-                                            () => isLoading = false,
-                                          );
-                                          _showCustomAlert(
-                                            result['message'] ??
-                                                'Terjadi kesalahan.',
-                                          );
-                                        },
-                                  child: isLoading
-                                      ? const _ModernLoading()
-                                      : const Text(
-                                          'Lanjutkan',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            fontFamily: 'Poppins',
+                                            setDialogState(
+                                              () => isLoading = false,
+                                            );
+                                            _showCustomAlert(
+                                              result['message'] ??
+                                                  'Terjadi kesalahan.',
+                                            );
+                                          },
+                                    child: isLoading
+                                        ? const _ModernLoading()
+                                        : const Text(
+                                            'Lanjutkan',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              fontFamily: 'Poppins',
+                                            ),
                                           ),
-                                        ),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),

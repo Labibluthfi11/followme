@@ -93,8 +93,13 @@ jobs:
 
       - name: Prepare release APK asset
         run: |
+          version_line="$(grep '^version:' pubspec.yaml | awk '{print $2}')"
+          version="${version_line%%+*}"
+          build_number="${version_line##*+}"
           cp -- build/app/outputs/flutter-apk/app-release.apk \
             build/app/outputs/flutter-apk/followme-latest.apk
+          cp -- build/app/outputs/flutter-apk/app-release.apk \
+            "build/app/outputs/flutter-apk/followme-${version}-${build_number}.apk"
 
       - name: Publish release artifact
         uses: actions/upload-artifact@v4
@@ -102,6 +107,7 @@ jobs:
           name: followme-android-${{ github.sha }}
           path: |
             build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/followme-*.apk
             build/app/outputs/symbols/
             deployment/update.json
           if-no-files-found: error
@@ -112,16 +118,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="followme-v1.0.21-24"
+          version_line="$(grep '^version:' pubspec.yaml | awk '{print $2}')"
+          version="${version_line%%+*}"
+          build_number="${version_line##*+}"
+          tag="followme-v${version}-${build_number}"
           apk="build/app/outputs/flutter-apk/followme-latest.apk"
+          versioned_apk="build/app/outputs/flutter-apk/followme-${version}-${build_number}.apk"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$tag" "$apk" deployment/update.json \
+            gh release upload "$tag" "$apk" "$versioned_apk" deployment/update.json \
               --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$tag" "$apk" deployment/update.json \
+            gh release create "$tag" "$apk" "$versioned_apk" deployment/update.json \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --title "Followme 1.0.21 (24)" \
+              --title "Followme ${version} (${build_number})" \
               --notes "Signed APK and updater manifest for the Sistem Absensi production deployment."
           fi
           assets="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
