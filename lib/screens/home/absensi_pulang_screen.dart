@@ -14,6 +14,7 @@ import '../../services/security_service.dart';
 import '../../services/attendance_location_service.dart';
 import '../../widgets/location_status_card.dart';
 import '../../core/constants/app_theme.dart';
+import 'checkout_celebration_sticker.dart';
 
 const Color kPrimaryColor = FollowMeTokens.primary;
 const Color kBackgroundColor = FollowMeTokens.canvas;
@@ -534,19 +535,8 @@ class _AbsensiPulangScreenState extends State<AbsensiPulangScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.pink.shade50,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.volunteer_activism_rounded,
-                        color: Colors.pink.shade400,
-                        size: 60,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
+                    const CheckoutCelebrationSticker(),
+                    const SizedBox(height: 14),
                     const Text(
                       'Check-out berhasil',
                       style: TextStyle(
@@ -559,7 +549,7 @@ class _AbsensiPulangScreenState extends State<AbsensiPulangScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Waktu pulang Anda berhasil dicatat.',
+                      'Absen kelar! Kasur sudah kangen dari tadi.',
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         color: Colors.grey.shade700,
