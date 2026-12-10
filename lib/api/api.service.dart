@@ -1283,6 +1283,40 @@ class ApiService {
     }
   }
 
+  Future<void> signPayrollSlip(int itemId, Uint8List signaturePng) async {
+    try {
+      final response = await _dio.post(
+        'payroll/slips/$itemId/signature',
+        data: FormData.fromMap({
+          'signature': MultipartFile.fromBytes(
+            signaturePng,
+            filename: 'signature.png',
+            contentType: MediaType('image', 'png'),
+          ),
+          'acknowledged': '1',
+        }),
+      );
+      final dynamic data = response.data;
+      if (response.statusCode == 200 &&
+          data is Map<String, dynamic> &&
+          data['success'] == true) {
+        return;
+      }
+      throw const FormatException('Unexpected payroll signature response.');
+    } on DioException catch (e) {
+      final error = _handleDioError(
+        e,
+        'Gagal menyimpan tanda tangan slip gaji',
+      );
+      throw AppException(
+        message: error['message'] as String,
+        statusCode: error['statusCode'] as int?,
+        isNetworkError: error['isNetworkError'] == true,
+        errors: error['errors'],
+      );
+    }
+  }
+
   // SECTION TOKEN & ERROR HANDLING
   // =========================================================================
 

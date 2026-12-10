@@ -14,6 +14,7 @@ class PayrollSlipModel {
     required this.netPay,
     this.paidAt,
     this.paymentReference,
+    this.signedAt,
   });
 
   final int id;
@@ -30,6 +31,9 @@ class PayrollSlipModel {
   final int netPay;
   final DateTime? paidAt;
   final String? paymentReference;
+  final DateTime? signedAt;
+
+  bool get isSigned => signedAt != null;
 
   String get periodLabel => 'Periode $month/$year • Minggu $periodNumber';
 
@@ -51,6 +55,9 @@ class PayrollSlipModel {
           ? null
           : DateTime.parse(json['paid_at'].toString()),
       paymentReference: json['payment_reference']?.toString(),
+      signedAt: json['signed_at'] == null
+          ? null
+          : DateTime.parse(json['signed_at'].toString()),
     );
   }
 }

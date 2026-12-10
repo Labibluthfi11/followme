@@ -48,6 +48,37 @@ void main() {
     expect(adapter.requests.last.headers['Accept'], 'application/json');
   });
 
+  test('uploads a payroll signature with required acknowledgement', () async {
+    final adapter = _RecordingAdapter(
+      [],
+      responsesByPath: {
+        '/api/v1/payroll/slips/42/signature': [
+          const _MockResponse(200, {
+            'success': true,
+            'message': 'Tanda tangan berhasil disimpan.',
+            'data': {'signed_at': '2026-12-10T09:00:00+07:00'},
+          }),
+        ],
+      },
+    );
+    final api = ApiService(dio: _createDio(adapter));
+
+    await api.signPayrollSlip(42, Uint8List.fromList([1, 2, 3]));
+
+    final request = adapter.requests.single;
+    expect(request.method, 'POST');
+    expect(request.uri.path, endsWith('/payroll/slips/42/signature'));
+    expect(request.data, isA<FormData>());
+    final form = request.data as FormData;
+    expect(form.fields.map((field) => field.key), contains('acknowledged'));
+    expect(
+      form.fields.firstWhere((field) => field.key == 'acknowledged').value,
+      '1',
+    );
+    expect(form.files.single.key, 'signature');
+    expect(form.files.single.value.filename, 'signature.png');
+  });
+
   test(
     'clears the local session when an authenticated request gets 401',
     () async {
