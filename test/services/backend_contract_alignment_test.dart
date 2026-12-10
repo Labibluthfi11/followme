@@ -9,6 +9,7 @@ import 'package:absensi_app/models/notification_model.dart';
 import 'package:absensi_app/models/user_model.dart';
 import 'package:absensi_app/pages/notifications_page.dart';
 import 'package:absensi_app/providers/auth_provider.dart';
+import 'package:absensi_app/screens/home/payroll_slips_screen.dart';
 import 'package:absensi_app/services/notification_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -340,7 +341,7 @@ void main() {
     expect(find.text('Slip Gaji'), findsOneWidget);
     expect(
       find.text(
-        'Belum ada slip gaji yang tersedia. Slip akan muncul setelah payroll dikonfirmasi dibayar oleh HRD.',
+        'Slip gaji yang dikirim HRD akan muncul di sini.',
       ),
       findsOneWidget,
     );
@@ -350,6 +351,50 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  testWidgets('shows an approved payslip as unpaid', (tester) async {
+    final adapter = _RecordingAdapter(
+      [],
+      responsesByPath: {
+        '/api/v1/payroll/slips': [
+          const _MockResponse(200, {
+            'success': true,
+            'data': [
+              {
+                'id': 42,
+                'slip_number': 'SLIP-42',
+                'year': 2026,
+                'month': 10,
+                'period_number': 1,
+                'start_date': '2026-10-01',
+                'end_date': '2026-10-15',
+                'work_days': 10,
+                'gross_pay': 1200000,
+                'late_deduction': 0,
+                'other_deductions': 0,
+                'net_pay': 1200000,
+                'status': 'approved',
+                'approved_at': '2026-10-16T08:00:00Z',
+                'paid_at': null,
+              },
+            ],
+          }),
+        ],
+      },
+    );
+    final apiService = ApiService.withDio(_createDio(adapter));
+
+    await tester.pumpWidget(
+      Provider<ApiService>.value(
+        value: apiService,
+        child: const MaterialApp(home: PayrollSlipsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Disetujui • belum dibayar'), findsOneWidget);
+    expect(find.textContaining('Dibayar'), findsNothing);
   });
 
   test('parses the backend attendance detail resource shape', () {

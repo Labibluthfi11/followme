@@ -12,6 +12,7 @@ class PayrollSlipModel {
     required this.lateDeduction,
     required this.otherDeductions,
     required this.netPay,
+    this.status = 'paid',
     this.paidAt,
     this.paymentReference,
     this.signedAt,
@@ -29,11 +30,13 @@ class PayrollSlipModel {
   final int lateDeduction;
   final int otherDeductions;
   final int netPay;
+  final String status;
   final DateTime? paidAt;
   final String? paymentReference;
   final DateTime? signedAt;
 
   bool get isSigned => signedAt != null;
+  bool get isApproved => status == 'approved';
 
   String get periodLabel => 'Periode $month/$year • Minggu $periodNumber';
 
@@ -51,6 +54,7 @@ class PayrollSlipModel {
       lateDeduction: int.parse(json['late_deduction'].toString()),
       otherDeductions: int.parse(json['other_deductions'].toString()),
       netPay: int.parse(json['net_pay'].toString()),
+      status: json['status']?.toString() ?? 'paid',
       paidAt: json['paid_at'] == null
           ? null
           : DateTime.parse(json['paid_at'].toString()),

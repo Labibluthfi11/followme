@@ -126,8 +126,7 @@ class _PayrollSlipsScreenState extends State<PayrollSlipsScreen> {
           final slips = snapshot.data ?? const [];
           if (slips.isEmpty) {
             return const _MessageState(
-              message:
-                  'Belum ada slip gaji yang tersedia. Slip akan muncul setelah payroll dikonfirmasi dibayar oleh HRD.',
+              message: 'Slip gaji yang dikirim HRD akan muncul di sini.',
             );
           }
 
@@ -185,7 +184,11 @@ class _PayrollSlipsScreenState extends State<PayrollSlipsScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Dibayar ${slip.paidAt == null ? '-' : DateFormat('d MMM yyyy', 'id_ID').format(slip.paidAt!.toLocal())}',
+              slip.isApproved
+                  ? 'Disetujui • belum dibayar'
+                  : slip.paidAt == null
+                  ? 'Status pembayaran belum tercatat'
+                  : 'Dibayar ${DateFormat('d MMM yyyy', 'id_ID').format(slip.paidAt!.toLocal())}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 14),
