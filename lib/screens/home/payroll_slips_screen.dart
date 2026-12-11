@@ -57,7 +57,8 @@ class _PayrollSlipsScreenState extends State<PayrollSlipsScreen> {
 
         await api.signPayrollSlip(slip.id, signature);
         if (!mounted) return;
-        setState(() => _slipsFuture = _loadSlips());
+        await _refresh();
+        if (!mounted) return;
       }
 
       final bytes = await api.downloadPayrollSlip(slip.id);
@@ -176,12 +177,27 @@ class _PayrollSlipsScreenState extends State<PayrollSlipsScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              _currency.format(slip.netPay),
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-            ),
+            if (slip.isSigned && slip.netPay != null) ...[
+              Text(
+                _currency.format(slip.netPay),
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ] else ...[
+              const Row(
+                children: [
+                  Icon(Icons.lock_outline_rounded, size: 20),
+                  SizedBox(width: 8),
+                  Text('Nominal gaji tersembunyi'),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Tanda tangani untuk melihat nominal dan rincian slip.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 4),
             Text(
               slip.isApproved
@@ -191,6 +207,48 @@ class _PayrollSlipsScreenState extends State<PayrollSlipsScreen> {
                   : 'Dibayar ${DateFormat('d MMM yyyy', 'id_ID').format(slip.paidAt!.toLocal())}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (slip.isSigned) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Rincian gaji per hari',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 6),
+              if (slip.dailyDetails.isEmpty)
+                Text(
+                  'Tidak ada hari kerja tercatat.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                )
+              else
+                ...slip.dailyDetails.map((detail) {
+                  final date = DateFormat(
+                    'd MMM yyyy',
+                    'id_ID',
+                  ).format(detail.workDate.toLocal());
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          date,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          'Gaji harian ${_currency.format(detail.dailyRate)}',
+                        ),
+                        Text(
+                          'Terlambat ${detail.lateMinutes} menit • Potongan ${_currency.format(detail.lateDeduction)}',
+                        ),
+                        Text(
+                          'Gaji hari itu ${_currency.format(detail.netPay)}',
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+            ],
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,

@@ -12,6 +12,7 @@ class PayrollSlipModel {
     required this.lateDeduction,
     required this.otherDeductions,
     required this.netPay,
+    this.dailyDetails = const [],
     this.status = 'paid',
     this.paidAt,
     this.paymentReference,
@@ -26,10 +27,11 @@ class PayrollSlipModel {
   final DateTime startDate;
   final DateTime endDate;
   final int workDays;
-  final int grossPay;
-  final int lateDeduction;
-  final int otherDeductions;
-  final int netPay;
+  final int? grossPay;
+  final int? lateDeduction;
+  final int? otherDeductions;
+  final int? netPay;
+  final List<PayrollSlipDailyDetail> dailyDetails;
   final String status;
   final DateTime? paidAt;
   final String? paymentReference;
@@ -50,10 +52,22 @@ class PayrollSlipModel {
       startDate: DateTime.parse(json['start_date'].toString()),
       endDate: DateTime.parse(json['end_date'].toString()),
       workDays: int.parse(json['work_days'].toString()),
-      grossPay: int.parse(json['gross_pay'].toString()),
-      lateDeduction: int.parse(json['late_deduction'].toString()),
-      otherDeductions: int.parse(json['other_deductions'].toString()),
-      netPay: int.parse(json['net_pay'].toString()),
+      grossPay: json['gross_pay'] == null
+          ? null
+          : int.parse(json['gross_pay'].toString()),
+      lateDeduction: json['late_deduction'] == null
+          ? null
+          : int.parse(json['late_deduction'].toString()),
+      otherDeductions: json['other_deductions'] == null
+          ? null
+          : int.parse(json['other_deductions'].toString()),
+      netPay: json['net_pay'] == null
+          ? null
+          : int.parse(json['net_pay'].toString()),
+      dailyDetails: (json['daily_details'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(PayrollSlipDailyDetail.fromJson)
+          .toList(growable: false),
       status: json['status']?.toString() ?? 'paid',
       paidAt: json['paid_at'] == null
           ? null
@@ -62,6 +76,32 @@ class PayrollSlipModel {
       signedAt: json['signed_at'] == null
           ? null
           : DateTime.parse(json['signed_at'].toString()),
+    );
+  }
+}
+
+class PayrollSlipDailyDetail {
+  const PayrollSlipDailyDetail({
+    required this.workDate,
+    required this.dailyRate,
+    required this.lateMinutes,
+    required this.lateDeduction,
+    required this.netPay,
+  });
+
+  final DateTime workDate;
+  final int dailyRate;
+  final int lateMinutes;
+  final int lateDeduction;
+  final int netPay;
+
+  factory PayrollSlipDailyDetail.fromJson(Map<String, dynamic> json) {
+    return PayrollSlipDailyDetail(
+      workDate: DateTime.parse(json['work_date'].toString()),
+      dailyRate: int.parse(json['daily_rate'].toString()),
+      lateMinutes: int.parse(json['late_minutes'].toString()),
+      lateDeduction: int.parse(json['late_deduction'].toString()),
+      netPay: int.parse(json['net_pay'].toString()),
     );
   }
 }
