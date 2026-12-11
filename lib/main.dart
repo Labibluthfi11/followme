@@ -22,6 +22,7 @@ import 'package:absensi_app/screens/splash/splash_screen.dart';
 import 'package:absensi_app/pages/notifications_page.dart';
 import 'package:absensi_app/screens/home/absensi_sakit_form_screen.dart';
 import 'package:absensi_app/screens/home/absensi_lembur_screen.dart';
+import 'package:absensi_app/screens/home/hrd_approval_screen.dart';
 import 'package:absensi_app/services/security_service.dart';
 import 'package:absensi_app/screens/security/device_not_secure_screen.dart';
 import 'package:absensi_app/core/constants/app_theme.dart';
@@ -116,6 +117,7 @@ class MyApp extends StatelessWidget {
         '/home': (context) => const HomeScreen(),
         '/notifications': (context) =>
             NotificationsPage(apiService: apiService),
+        '/hrd/approval-requests': (context) => const HrdApprovalScreen(),
 
         // === Rute dari notifikasi ===
         '/lembur_detail': (context) => const AbsensiLemburScreen(),

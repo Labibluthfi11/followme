@@ -1170,6 +1170,159 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> fetchHrdApprovalRequests({
+    String? status = 'pending',
+    String type = 'all',
+    String? from,
+    String? to,
+    String? employee,
+    int page = 1,
+  }) async {
+    try {
+      final response = await _dio.get(
+        'hrd/approval-requests',
+        queryParameters: {
+          if (status != null) 'status': status,
+          'type': type,
+          if (from != null && from.isNotEmpty) 'from': from,
+          if (to != null && to.isNotEmpty) 'to': to,
+          if (employee != null && employee.trim().isNotEmpty)
+            'employee': employee.trim(),
+          'page': page,
+        },
+      );
+      final dynamic data = response.data;
+      if (response.statusCode == 200 &&
+          data is Map<String, dynamic> &&
+          data['data'] is List) {
+        return {
+          'success': true,
+          'data': data['data'],
+          'meta': data['meta'] is Map<String, dynamic>
+              ? data['meta']
+              : <String, dynamic>{},
+        };
+      }
+      return {
+        'success': false,
+        'message': 'Format antrean approval tidak dikenali.',
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal memuat antrean approval HRD');
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchHrdApprovalDetail({
+    required String type,
+    required int id,
+  }) async {
+    try {
+      final response = await _dio.get('hrd/approval-requests/$type/$id');
+      final dynamic data = response.data;
+      if (response.statusCode == 200 &&
+          data is Map<String, dynamic> &&
+          data['data'] is Map<String, dynamic>) {
+        return {'success': true, 'data': data['data']};
+      }
+      return {
+        'success': false,
+        'message': 'Format detail approval tidak dikenali.',
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal memuat detail pengajuan');
+    }
+  }
+
+  Future<Map<String, dynamic>> decideHrdApproval({
+    required String type,
+    required int id,
+    required String action,
+    String? note,
+  }) async {
+    try {
+      final response = await _dio.post(
+        'hrd/approval-requests/$type/$id/decision',
+        data: {'action': action, if (note != null) 'note': note},
+      );
+      final dynamic data = response.data;
+      if (response.statusCode == 200 &&
+          data is Map<String, dynamic> &&
+          data['success'] == true) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Pengajuan berhasil diproses.',
+          'data': data['data'],
+        };
+      }
+      return {
+        'success': false,
+        'message': data is Map<String, dynamic>
+            ? data['message'] ?? 'Pengajuan gagal diproses.'
+            : 'Pengajuan gagal diproses.',
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal memproses pengajuan');
+    }
+  }
+
+  Future<Map<String, dynamic>> bulkApproveHrdRequests(
+    List<Map<String, dynamic>> items,
+  ) async {
+    try {
+      final response = await _dio.post(
+        'hrd/approval-requests/bulk-approve',
+        data: {'items': items},
+      );
+      final dynamic data = response.data;
+      if (response.statusCode == 200 && data is Map<String, dynamic>) {
+        return {
+          'success': data['success'] == true,
+          'message': data['message'] ?? 'Approval massal selesai.',
+          'data': data['data'] is List ? data['data'] : <dynamic>[],
+        };
+      }
+      return {
+        'success': false,
+        'message': 'Format hasil approval massal tidak dikenali.',
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal menyetujui pengajuan sekaligus');
+    }
+  }
+
+  Future<Map<String, dynamic>> submitAttendanceCorrection({
+    required int absensiId,
+    String? requestedCheckIn,
+    String? requestedCheckOut,
+    required String reason,
+  }) async {
+    try {
+      final response = await _dio.post(
+        'attendance-corrections',
+        data: {
+          'absensi_id': absensiId,
+          if (requestedCheckIn != null) 'requested_check_in': requestedCheckIn,
+          if (requestedCheckOut != null)
+            'requested_check_out': requestedCheckOut,
+          'reason': reason,
+        },
+      );
+      final dynamic data = response.data;
+      if (response.statusCode == 201 &&
+          data is Map<String, dynamic> &&
+          data['success'] == true) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Pengajuan koreksi terkirim.',
+          'data': data['data'],
+        };
+      }
+      return {'success': false, 'message': 'Pengajuan koreksi absensi gagal.'};
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal mengajukan koreksi absensi');
+    }
+  }
+
   Future<Map<String, dynamic>> submitReimbursement({
     required int typeId,
     required int amount,

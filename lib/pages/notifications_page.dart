@@ -115,6 +115,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
       route = '/sakit_detail';
     } else if (type.contains('izin')) {
       route = '/izin_detail';
+    } else if (type.startsWith('hrd_approval') ||
+        notif.targetPage == '/hrd/approval-requests') {
+      route = '/hrd/approval-requests';
     } else if (type.contains('absensi')) {
       route = '/absensi_detail';
     } else if (notif.targetPage != null && notif.targetPage!.isNotEmpty) {

@@ -20,6 +20,8 @@ import 'absensi_sakit_form_screen.dart';
 import 'absensi_telat_form_screen.dart';
 import 'early_leave_request_screen.dart';
 import 'attendance_history_screen.dart';
+import 'attendance_correction_request_screen.dart';
+import 'hrd_approval_screen.dart';
 
 const _ink = FollowMeTokens.ink;
 const _mutedInk = FollowMeTokens.mutedInk;
@@ -1247,6 +1249,31 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
           MaterialPageRoute(builder: (_) => const AbsensiLemburScreen()),
         ),
       ),
+      _DashboardService(
+        title: 'Koreksi absensi',
+        subtitle: 'Ajukan perbaikan jam hadir',
+        icon: Icons.edit_calendar_rounded,
+        background: const Color(0xFFE4EAF4),
+        foreground: const Color(0xFF4F6282),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const AttendanceCorrectionRequestScreen(),
+          ),
+        ),
+      ),
+      if (user?.role == 'hrd' || user?.role == 'admin')
+        _DashboardService(
+          title: 'Approval HRD',
+          subtitle: 'Tinjau pengajuan karyawan',
+          icon: Icons.fact_check_rounded,
+          background: const Color(0xFFDCE9F6),
+          foreground: const Color(0xFF315D85),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const HrdApprovalScreen()),
+          ),
+        ),
       if (user?.employmentType.toLowerCase() != 'organik')
         _DashboardService(
           title: 'Lapor telat',
