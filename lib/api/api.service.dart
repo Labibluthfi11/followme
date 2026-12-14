@@ -743,6 +743,50 @@ class ApiService {
     required File fileBukti,
     required String catatan,
     required String catatanPanggilan,
+    required String submissionType,
+    DateTime? startDate,
+    DateTime? endDate,
+    Function(int sent, int total)? onProgress,
+  }) {
+    return _submitPermissionOrLeave(
+      endpoint: 'absensi/izin',
+      fileBukti: fileBukti,
+      catatan: catatan,
+      catatanPanggilan: catatanPanggilan,
+      submissionType: submissionType,
+      startDate: startDate,
+      endDate: endDate,
+      onProgress: onProgress,
+    );
+  }
+
+  Future<Map<String, dynamic>> absenCuti({
+    required File fileBukti,
+    required String catatan,
+    required String catatanPanggilan,
+    required String submissionType,
+    DateTime? startDate,
+    DateTime? endDate,
+    Function(int sent, int total)? onProgress,
+  }) {
+    return _submitPermissionOrLeave(
+      endpoint: 'absensi/cuti',
+      fileBukti: fileBukti,
+      catatan: catatan,
+      catatanPanggilan: catatanPanggilan,
+      submissionType: submissionType,
+      startDate: startDate,
+      endDate: endDate,
+      onProgress: onProgress,
+    );
+  }
+
+  Future<Map<String, dynamic>> _submitPermissionOrLeave({
+    required String endpoint,
+    required File fileBukti,
+    required String catatan,
+    required String catatanPanggilan,
+    required String submissionType,
     DateTime? startDate,
     DateTime? endDate,
     Function(int sent, int total)? onProgress,
@@ -756,6 +800,7 @@ class ApiService {
         ),
         'keterangan_izin_sakit': catatan, // ✅ fix
         'catatan_admin': catatanPanggilan, // ✅ fix
+        'submission_type': submissionType,
         'status': 'izin', // ✅ tambah status
         if (startDate != null)
           'start_date': DateFormat('yyyy-MM-dd').format(startDate),
@@ -764,7 +809,7 @@ class ApiService {
       });
 
       final response = await _dio.post(
-        'absensi/izin',
+        endpoint,
         data: formData,
         onSendProgress: onProgress,
       );
@@ -1274,6 +1319,40 @@ class ApiService {
       throw const FormatException('Unexpected payroll slip download response.');
     } on DioException catch (e) {
       final error = _handleDioError(e, 'Gagal mengunduh slip gaji');
+      throw AppException(
+        message: error['message'] as String,
+        statusCode: error['statusCode'] as int?,
+        isNetworkError: error['isNetworkError'] == true,
+        errors: error['errors'],
+      );
+    }
+  }
+
+  Future<void> signPayrollSlip(int itemId, Uint8List signaturePng) async {
+    try {
+      final response = await _dio.post(
+        'payroll/slips/$itemId/signature',
+        data: FormData.fromMap({
+          'signature': MultipartFile.fromBytes(
+            signaturePng,
+            filename: 'signature.png',
+            contentType: MediaType('image', 'png'),
+          ),
+          'acknowledged': '1',
+        }),
+      );
+      final dynamic data = response.data;
+      if (response.statusCode == 200 &&
+          data is Map<String, dynamic> &&
+          data['success'] == true) {
+        return;
+      }
+      throw const FormatException('Unexpected payroll signature response.');
+    } on DioException catch (e) {
+      final error = _handleDioError(
+        e,
+        'Gagal menyimpan tanda tangan slip gaji',
+      );
       throw AppException(
         message: error['message'] as String,
         statusCode: error['statusCode'] as int?,

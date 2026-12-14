@@ -5,12 +5,8 @@ import 'package:absensi_app/models/absensi_model.dart';
 import 'package:absensi_app/screens/home/absensi_telat_form_screen.dart';
 import 'package:absensi_app/providers/auth_provider.dart';
 import 'package:intl/intl.dart';
-import 'package:absensi_app/core/constants/app_theme.dart';
 import 'package:absensi_app/core/constants/demo_preview.dart';
-
-const Color kPrimaryColor = Color(0xFF172B3A);
-const Color kBackgroundColor = Color(0xFFF5F4F0);
-const Color kCardColor = Colors.white;
+import 'package:absensi_app/core/theme/app_colors.dart';
 
 class AttendanceHistoryScreen extends StatefulWidget {
   const AttendanceHistoryScreen({super.key});
@@ -75,8 +71,8 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
       builder: (context, child) {
         return Theme(
           data: ThemeData.light().copyWith(
-            primaryColor: kPrimaryColor,
-            colorScheme: const ColorScheme.light(primary: kPrimaryColor),
+            primaryColor: AppColors.primary,
+            colorScheme: const ColorScheme.light(primary: AppColors.primary),
             buttonTheme: const ButtonThemeData(
               textTheme: ButtonTextTheme.primary,
             ),
@@ -141,41 +137,80 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
     final filteredList = _filteredList;
 
     return Scaffold(
-      backgroundColor: kBackgroundColor,
+      backgroundColor: AppColors.canvas,
       body: RefreshIndicator(
         onRefresh: _refreshData,
-        color: kPrimaryColor,
+        color: AppColors.primary,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
           slivers: [
             SliverAppBar(
-              expandedHeight: 140,
+              expandedHeight: 176,
               pinned: true,
-              backgroundColor: kPrimaryColor,
+              backgroundColor: AppColors.primaryDark,
               elevation: 0,
+              surfaceTintColor: Colors.transparent,
               flexibleSpace: FlexibleSpaceBar(
                 titlePadding: const EdgeInsets.symmetric(
                   horizontal: 24,
-                  vertical: 16,
+                  vertical: 18,
                 ),
-                title: const Text(
-                  'Riwayat Absensi',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    fontSize: 18,
-                  ),
-                ),
-                background: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF34515F), Color(0xFF172B3A)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                title: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Riwayat Absensi',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        fontSize: 18,
+                      ),
                     ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Pantau catatan kehadiranmu',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
+                background: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    gradient: AppColors.brandGradient,
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        top: -54,
+                        right: -24,
+                        child: Container(
+                          width: 176,
+                          height: 176,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.06),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 28,
+                        right: 68,
+                        child: Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            color: AppColors.accent.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -184,10 +219,11 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                     _selectedMonth != null ||
                     _searchQuery.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
+                    padding: const EdgeInsets.only(right: 8),
                     child: IconButton(
+                      tooltip: 'Hapus filter',
                       icon: const Icon(
-                        Icons.refresh_rounded,
+                        Icons.restart_alt_rounded,
                         color: Colors.white,
                       ),
                       onPressed: () {
@@ -213,10 +249,9 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildFilterRow(),
-                    const SizedBox(height: 24),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 28),
                     _buildHistoryHeader(filteredList.length),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
 
                     if (absensiProvider.isLoading)
                       _buildLoadingSkeleton()
@@ -245,41 +280,53 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
 
   Widget _buildFilterRow() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Search Bar
+        const Padding(
+          padding: EdgeInsets.only(left: 2, bottom: 10),
+          child: Text(
+            'Cari riwayat',
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 15,
-                offset: const Offset(0, 4),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
           child: TextField(
             controller: _searchController,
             onChanged: (val) => setState(() => _searchQuery = val),
-            style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+            style: const TextStyle(color: AppColors.ink, fontSize: 14),
             decoration: InputDecoration(
-              hintText: 'Cari tanggal, hari, status...',
+              hintText: 'Cari tanggal, hari, atau status',
               hintStyle: TextStyle(
-                color: Colors.grey.shade400,
-                fontFamily: 'Poppins',
+                color: AppColors.mutedInk.withValues(alpha: 0.72),
                 fontSize: 14,
               ),
               prefixIcon: const Icon(
                 Icons.search_rounded,
-                color: kPrimaryColor,
+                color: AppColors.primary,
               ),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
                       icon: const Icon(
-                        Icons.cancel_rounded,
-                        color: Colors.grey,
+                        Icons.close_rounded,
+                        color: AppColors.mutedInk,
                       ),
+                      tooltip: 'Hapus pencarian',
                       onPressed: () => setState(() {
                         _searchController.clear();
                         _searchQuery = '';
@@ -288,55 +335,42 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                   : null,
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 16,
+                horizontal: 16,
+                vertical: 15,
               ),
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        // Filters
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
+                height: 52,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 15,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<int>(
                     value: _selectedMonth,
-                    hint: Text(
-                      "Pilih Bulan",
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 14,
-                        color: Colors.grey.shade600,
-                      ),
+                    hint: const Text(
+                      'Pilih bulan',
+                      style: TextStyle(fontSize: 14, color: AppColors.mutedInk),
                     ),
                     icon: const Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: kPrimaryColor,
+                      color: AppColors.primary,
                     ),
                     isExpanded: true,
                     style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      color: Color(0xFF1F2937),
+                      color: AppColors.ink,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
+                    dropdownColor: AppColors.surface,
                     items: List.generate(
                       12,
                       (index) => DropdownMenuItem(
@@ -363,25 +397,47 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            GestureDetector(
-              onTap: _pickDate,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: kPrimaryColor,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: kPrimaryColor.withValues(alpha: 0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+            Material(
+              color: AppColors.surface,
+              borderRadius: const BorderRadius.all(Radius.circular(14)),
+              child: InkWell(
+                borderRadius: const BorderRadius.all(Radius.circular(14)),
+                onTap: _pickDate,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 52),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: _selectedDate == null
+                          ? AppColors.border
+                          : AppColors.primary.withValues(alpha: 0.35),
                     ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.calendar_month_rounded,
-                  color: Colors.white,
-                  size: 24,
+                    color: _selectedDate == null
+                        ? AppColors.surface
+                        : AppColors.primary.withValues(alpha: 0.06),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.calendar_month_rounded,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _selectedDate == null
+                            ? 'Tanggal'
+                            : DateFormat('dd MMM').format(_selectedDate!),
+                        style: const TextStyle(
+                          color: AppColors.primaryDark,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -395,28 +451,36 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text(
-          'Data Absensi',
-          style: TextStyle(
-            fontFamily: 'Poppins',
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF1F2937),
-          ),
+        const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Aktivitas terbaru',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            SizedBox(height: 3),
+            Text(
+              'Catatan kehadiranmu',
+              style: TextStyle(color: AppColors.mutedInk, fontSize: 12),
+            ),
+          ],
         ),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
-            color: kPrimaryColor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(20),
+            color: AppColors.surfaceTint,
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            '$totalRecords Catatan',
+            '$totalRecords catatan',
             style: const TextStyle(
-              fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: kPrimaryColor,
+              color: AppColors.primaryDark,
             ),
           ),
         ),
@@ -461,265 +525,274 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
       final String approval = statusApproval?.toLowerCase() ?? 'pending';
       if (['pending', 'menunggu', 'waiting'].contains(approval)) {
         displayedStatusText = 'DI PROSES';
-        displayedStatusColor = FollowMeTokens.late;
+        displayedStatusColor = AppColors.warning;
       } else if (['approved', 'disetujui'].contains(approval)) {
         displayedStatusText = 'DISETUJUI';
-        displayedStatusColor = FollowMeTokens.present;
+        displayedStatusColor = AppColors.success;
       } else if (['rejected', 'ditolak'].contains(approval)) {
         displayedStatusText = 'DITOLAK';
-        displayedStatusColor = FollowMeTokens.absent;
+        displayedStatusColor = AppColors.error;
       }
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 20),
+      margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 6),
+            color: AppColors.ink.withValues(alpha: 0.035),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
           ),
         ],
-        border: Border.all(color: Colors.grey.shade100, width: 2),
+        border: Border.all(color: AppColors.border),
       ),
-      child: Column(
-        children: [
-          // Top Header (Date & Status)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            decoration: BoxDecoration(
-              color: displayedStatusColor.withValues(alpha: 0.05),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(22),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceTint,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.event_available_rounded,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Text(
                     tanggal,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontFamily: 'Poppins',
+                      color: AppColors.ink,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF4B5563),
+                      height: 1.3,
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
-                    vertical: 4,
+                    vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: displayedStatusColor,
+                    color: displayedStatusColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     displayedStatusText,
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
+                    style: TextStyle(
+                      color: displayedStatusColor,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.25,
                     ),
                   ),
                 ),
               ],
             ),
-          ),
-
-          // Times
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (isLeaveRecord) ...[
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: kPrimaryColor.withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.info_outline_rounded,
-                          color: kPrimaryColor,
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          keterangan ?? 'Tanpa keterangan khusus.',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 14,
-                            color: Colors.grey.shade700,
-                            fontStyle: FontStyle.italic,
-                          ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Divider(height: 1, color: AppColors.border),
+            ),
+            if (isLeaveRecord) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceTint.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.notes_rounded,
+                      color: AppColors.primary,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        keterangan ?? 'Tanpa keterangan khusus.',
+                        style: const TextStyle(
+                          color: AppColors.mutedInk,
+                          fontSize: 13,
+                          height: 1.4,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _buildTimeDetail(
-                    Icons.access_time_rounded,
-                    'WAKTU PENGAJUAN',
-                    jamMasuk,
-                    kPrimaryColor,
-                  ),
-                ] else ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildTimeDetail(
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildTimeDetail(
+                Icons.access_time_rounded,
+                'WAKTU PENGAJUAN',
+                jamMasuk,
+                AppColors.primary,
+              ),
+            ] else
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: AppColors.canvas,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: _buildTimeDetail(
                         Icons.login_rounded,
                         'MASUK',
                         jamMasuk,
-                        const Color(0xFF10B981),
+                        AppColors.success,
                       ),
-                      Container(
-                        height: 40,
-                        width: 2,
-                        color: Colors.grey.shade200,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: AppColors.canvas,
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      _buildTimeDetail(
+                      child: _buildTimeDetail(
                         Icons.logout_rounded,
                         'PULANG',
                         jamPulang,
-                        const Color(0xFFEF4444),
-                      ),
-                    ],
-                  ),
-                ],
-                if (['rejected', 'ditolak'].contains(
-                      statusApproval?.toLowerCase(),
-                    ) &&
-                    absensi.catatanAdmin?.trim().isNotEmpty == true) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFFECACA)),
-                    ),
-                    child: Text(
-                      'Catatan HRD: ${absensi.catatanAdmin}',
-                      style: const TextStyle(
-                        color: Color(0xFF991B1B),
-                        fontWeight: FontWeight.w600,
+                        AppColors.error,
                       ),
                     ),
                   ),
                 ],
-
-                // Warning / Action (Telat)
-                if (absensi.isLate == true &&
-                    userType != 'organik' &&
-                    userType != 'magang' &&
-                    absensi.lateDurationText != null) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: const Color(0xFFFCD34D),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Row(
+              ),
+            if ([
+                  'rejected',
+                  'ditolak',
+                ].contains(statusApproval?.toLowerCase()) &&
+                absensi.catatanAdmin?.trim().isNotEmpty == true) ...[
+              const SizedBox(height: 13),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.error.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(
+                    color: AppColors.error.withValues(alpha: 0.16),
+                  ),
+                ),
+                child: Text(
+                  'Catatan HRD: ${absensi.catatanAdmin}',
+                  style: const TextStyle(
+                    color: AppColors.error,
+                    fontSize: 12,
+                    height: 1.4,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+            if (absensi.isLate == true &&
+                userType != 'organik' &&
+                userType != 'magang' &&
+                absensi.lateDurationText != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E7),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFF2D28B)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
                         const Icon(
-                          Icons.warning_rounded,
-                          color: Color(0xFFF59E0B),
+                          Icons.schedule_rounded,
+                          color: AppColors.warning,
                           size: 18,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Telat ${absensi.lateDurationText}',
+                            'Terlambat ${absensi.lateDurationText}',
                             style: const TextStyle(
-                              fontFamily: 'Poppins',
-                              color: Color(0xFFD97706),
+                              color: AppColors.warning,
                               fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
-                        if (absensi.tipe != 'telat' && userType != 'organik')
-                          GestureDetector(
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => AbsensiTelatFormScreen(
-                                  absensiHariIni: absensi,
-                                ),
-                              ),
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: kPrimaryColor,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Text(
-                                'Ajukan Alasan',
-                                style: TextStyle(
-                                  fontFamily: 'Poppins',
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                      ],
+                    ),
+                    if (absensi.tipe != 'telat' && userType != 'organik') ...[
+                      const SizedBox(height: 9),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            foregroundColor: AppColors.primaryDark,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => AbsensiTelatFormScreen(
+                                absensiHariIni: absensi,
                               ),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                ],
-
-                // Workflow Validation
-                if (needsApprovalDisplay &&
-                    absensi.workflowStatus != null &&
-                    absensi.workflowStatus!.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  const Divider(
-                    height: 1,
-                    color: Color(0xFFF3F4F6),
-                    thickness: 2,
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Proses Validasi:',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF4B5563),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildWorkflowWidget(absensi.workflowStatus!),
-                ],
-              ],
-            ),
-          ),
-        ],
+                          icon: const Icon(Icons.edit_note_rounded, size: 18),
+                          label: const Text('Ajukan alasan'),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+            if (needsApprovalDisplay &&
+                absensi.workflowStatus != null &&
+                absensi.workflowStatus!.isNotEmpty) ...[
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: Divider(height: 1, color: AppColors.border),
+              ),
+              const Text(
+                'Proses validasi',
+                style: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildWorkflowWidget(absensi.workflowStatus!),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -773,28 +846,42 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
         }
 
         return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: 9),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: color),
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 17, color: color),
+              ),
               const SizedBox(width: 10),
-              Text(
-                role,
-                style: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF374151),
+              Expanded(
+                child: Text(
+                  role,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                text,
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: color,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
                 ),
               ),
             ],
@@ -813,38 +900,42 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(10),
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
+            borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(icon, color: color, size: 20),
+          child: Icon(icon, color: color, size: 18),
         ),
-        const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: Colors.grey.shade500,
-                letterSpacing: 0.5,
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.mutedInk,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.3,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              time,
-              style: const TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1F2937),
+              const SizedBox(height: 3),
+              Text(
+                time,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -853,19 +944,19 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   Color _getStatusColor(String? status) {
     switch (status?.toLowerCase()) {
       case 'hadir':
-        return FollowMeTokens.present;
+        return AppColors.success;
       case 'telat':
-        return FollowMeTokens.late;
+        return AppColors.warning;
       case 'izin':
-        return FollowMeTokens.leave;
+        return AppColors.info;
       case 'sakit':
-        return FollowMeTokens.leave;
+        return AppColors.info;
       case 'tanpa keterangan':
-        return FollowMeTokens.absent;
+        return AppColors.error;
       case 'lembur':
-        return FollowMeTokens.overtime;
+        return AppColors.overtime;
       default:
-        return Colors.grey.shade500;
+        return AppColors.mutedInk;
     }
   }
 
@@ -874,49 +965,73 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
       children: List.generate(
         3,
         (index) => Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          height: 140,
+          margin: const EdgeInsets.only(bottom: 14),
+          height: 162,
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.grey.shade200),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
           ),
-          child: Column(
-            children: [
-              Container(
-                height: 50,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Row(
                   children: [
                     Container(
-                      width: 80,
+                      width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(10),
+                        color: AppColors.canvas,
+                        borderRadius: BorderRadius.circular(13),
                       ),
                     ),
+                    const SizedBox(width: 12),
                     Container(
-                      width: 80,
-                      height: 40,
+                      width: 135,
+                      height: 13,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(10),
+                        color: AppColors.canvas,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      width: 70,
+                      height: 25,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceTint,
+                        borderRadius: BorderRadius.circular(9),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: AppColors.canvas,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: AppColors.canvas,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -925,47 +1040,57 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
 
   Widget _buildEmptyState() {
     return Padding(
-      padding: const EdgeInsets.only(top: 60.0),
+      padding: const EdgeInsets.only(top: 24),
       child: Center(
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                shape: BoxShape.circle,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceTint,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: const Icon(
+                  Icons.event_note_rounded,
+                  color: AppColors.primary,
+                  size: 32,
+                ),
               ),
-              child: const Icon(
-                Icons.inbox_rounded,
-                color: Colors.grey,
-                size: 60,
+              const SizedBox(height: 18),
+              Text(
+                _searchQuery.isNotEmpty
+                    ? 'Pencarian tidak ditemukan'
+                    : 'Belum ada riwayat',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              _searchQuery.isNotEmpty
-                  ? 'Pencarian Tidak Ditemukan'
-                  : 'Belum Ada Riwayat',
-              style: const TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF374151),
+              const SizedBox(height: 7),
+              Text(
+                _searchQuery.isNotEmpty
+                    ? 'Coba kata kunci lain atau hapus filter yang dipilih.'
+                    : 'Catatan kehadiranmu akan muncul di sini.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.mutedInk,
+                  fontSize: 13,
+                  height: 1.45,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _searchQuery.isNotEmpty
-                  ? 'Tidak ada data untuk "$_searchQuery".'
-                  : 'Histori absen kamu akan otomatis muncul di sini.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 14,
-                color: Colors.grey.shade500,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

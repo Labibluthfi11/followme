@@ -11,11 +11,14 @@ class User {
   final String? role;
   final bool? isAdmin;
   final String? profilePhotoUrl;
-  final String? profilePhotoPath;
-  // ✅ Data cuti (hanya untuk organik, null untuk freelance)
+  final String? profilePhotoPath; 
+ // ✅ Data cuti (hanya untuk organik, null untuk freelance)
   final int? sisaCuti;
   final int? totalCutiDiambil;
   final int? tahunCuti;
+  final bool? cutiTahunanEligible;
+  final String? tanggalMulaiKerja;
+  final String? tanggalBerhakCutiTahunan;
 
   User({
     required this.id,
@@ -32,6 +35,9 @@ class User {
     this.sisaCuti,
     this.totalCutiDiambil,
     this.tahunCuti,
+    this.cutiTahunanEligible,
+    this.tanggalMulaiKerja,
+    this.tanggalBerhakCutiTahunan,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -57,6 +63,11 @@ class User {
       sisaCuti: parseInt(json['sisa_cuti']),
       totalCutiDiambil: parseInt(json['total_cuti_diambil']),
       tahunCuti: parseInt(json['tahun_cuti']),
+      cutiTahunanEligible: json['cuti_tahunan_eligible'] is bool
+          ? json['cuti_tahunan_eligible'] as bool
+          : null,
+      tanggalMulaiKerja: json['tanggal_mulai_kerja']?.toString(),
+      tanggalBerhakCutiTahunan: json['tanggal_berhak_cuti_tahunan']?.toString(),
     );
   }
 
@@ -76,6 +87,9 @@ class User {
       'sisa_cuti': sisaCuti,
       'total_cuti_diambil': totalCutiDiambil,
       'tahun_cuti': tahunCuti,
+      'cuti_tahunan_eligible': cutiTahunanEligible,
+      'tanggal_mulai_kerja': tanggalMulaiKerja,
+      'tanggal_berhak_cuti_tahunan': tanggalBerhakCutiTahunan,
     };
   }
 }

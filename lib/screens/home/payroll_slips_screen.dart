@@ -1,3 +1,6 @@
+import 'dart:ui' as ui;
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -42,11 +45,22 @@ class _PayrollSlipsScreenState extends State<PayrollSlipsScreen> {
   }
 
   Future<void> _download(PayrollSlipModel slip) async {
+    final api = context.read<ApiService>();
     setState(() => _downloadingIds.add(slip.id));
     try {
-      final bytes = await context.read<ApiService>().downloadPayrollSlip(
-        slip.id,
-      );
+      if (!slip.isSigned) {
+        final signature = await showDialog<Uint8List>(
+          context: context,
+          builder: (_) => _SignPayrollDialog(periodLabel: slip.periodLabel),
+        );
+        if (signature == null || !mounted) return;
+
+        await api.signPayrollSlip(slip.id, signature);
+        if (!mounted) return;
+        setState(() => _slipsFuture = _loadSlips());
+      }
+
+      final bytes = await api.downloadPayrollSlip(slip.id);
       final path = await FilePicker.saveFile(
         dialogTitle: 'Simpan slip gaji',
         fileName: '${slip.slipNumber}.pdf',
@@ -153,6 +167,15 @@ class _PayrollSlipsScreenState extends State<PayrollSlipsScreen> {
             ),
             const SizedBox(height: 8),
             Text('${slip.slipNumber} • ${slip.workDays} hari kerja'),
+            const SizedBox(height: 8),
+            Text(
+              slip.isSigned
+                  ? 'Sudah ditandatangani ${DateFormat('d MMM yyyy, HH:mm', 'id_ID').format(slip.signedAt!.toLocal())}'
+                  : 'Tanda tangan diperlukan sebelum slip dibuka.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: slip.isSigned ? Colors.green : Colors.orange.shade800,
+              ),
+            ),
             const SizedBox(height: 12),
             Text(
               _currency.format(slip.netPay),
@@ -177,14 +200,233 @@ class _PayrollSlipsScreenState extends State<PayrollSlipsScreen> {
                         dimension: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.download_rounded),
-                label: const Text('Unduh PDF'),
+                    : Icon(
+                        slip.isSigned
+                            ? Icons.download_rounded
+                            : Icons.draw_rounded,
+                      ),
+                label: Text(
+                  slip.isSigned ? 'Unduh PDF' : 'Tanda tangani & unduh PDF',
+                ),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+}
+
+class _SignPayrollDialog extends StatefulWidget {
+  const _SignPayrollDialog({required this.periodLabel});
+
+  final String periodLabel;
+
+  @override
+  State<_SignPayrollDialog> createState() => _SignPayrollDialogState();
+}
+
+class _SignPayrollDialogState extends State<_SignPayrollDialog> {
+  final _signaturePadKey = GlobalKey<_SignaturePadState>();
+  bool _acknowledged = false;
+  bool _saving = false;
+
+  Future<void> _submit() async {
+    final signaturePad = _signaturePadKey.currentState!;
+    if (!signaturePad.hasSignature || !_acknowledged) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Buat tanda tangan dan centang pernyataan terlebih dahulu.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      final signature = await signaturePad.toPngBytes();
+      if (mounted) Navigator.of(context).pop(signature);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Tanda tangan gagal diproses: $error')),
+      );
+      setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Tanda tangan slip gaji'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.periodLabel),
+            const SizedBox(height: 8),
+            const Text('Tanda tangan dengan jari di area berikut:'),
+            const SizedBox(height: 8),
+            _SignaturePad(
+              key: _signaturePadKey,
+              onChanged: () => setState(() {}),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _saving
+                    ? null
+                    : _signaturePadKey.currentState?.clear,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Ulangi'),
+              ),
+            ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _acknowledged,
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _acknowledged = value ?? false),
+              title: const Text(
+                'Saya menyatakan tanda tangan ini digunakan sebagai bukti persetujuan untuk membuka slip gaji periode ini.',
+              ),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Tanda tangani & unduh PDF'),
+        ),
+      ],
+    );
+  }
+}
+
+class _SignaturePad extends StatefulWidget {
+  const _SignaturePad({super.key, required this.onChanged});
+
+  final VoidCallback onChanged;
+
+  @override
+  State<_SignaturePad> createState() => _SignaturePadState();
+}
+
+class _SignaturePadState extends State<_SignaturePad> {
+  final List<List<Offset>> _strokes = [];
+  Size _size = Size.zero;
+
+  bool get hasSignature => _strokes.any((stroke) => stroke.isNotEmpty);
+
+  void clear() {
+    setState(_strokes.clear);
+    widget.onChanged();
+  }
+
+  Future<Uint8List> toPngBytes() async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.scale(2);
+    canvas.drawRect(Offset.zero & _size, Paint()..color = Colors.white);
+    _paintStrokes(canvas, _strokes);
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(
+      (_size.width * 2).ceil(),
+      (_size.height * 2).ceil(),
+    );
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    picture.dispose();
+    if (byteData == null) {
+      throw StateError('Tidak dapat membuat gambar tanda tangan.');
+    }
+    return byteData.buffer.asUint8List();
+  }
+
+  void _startStroke(Offset point) {
+    setState(() => _strokes.add([point]));
+    widget.onChanged();
+  }
+
+  void _extendStroke(Offset point) {
+    if (_strokes.isEmpty) return;
+    setState(() => _strokes.last.add(point));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _size = Size(constraints.maxWidth, 160);
+        return GestureDetector(
+          onPanStart: (details) => _startStroke(details.localPosition),
+          onPanUpdate: (details) => _extendStroke(details.localPosition),
+          child: SizedBox(
+            width: double.infinity,
+            height: _size.height,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: Theme.of(context).dividerColor),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: CustomPaint(
+                painter: _SignaturePainter(_strokes),
+                size: _size,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SignaturePainter extends CustomPainter {
+  const _SignaturePainter(this.strokes);
+
+  final List<List<Offset>> strokes;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _paintStrokes(canvas, strokes);
+  }
+
+  @override
+  bool shouldRepaint(_SignaturePainter oldDelegate) => true;
+}
+
+void _paintStrokes(Canvas canvas, List<List<Offset>> strokes) {
+  final paint = Paint()
+    ..color = Colors.black
+    ..strokeWidth = 3
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..style = PaintingStyle.stroke;
+
+  for (final stroke in strokes) {
+    if (stroke.length == 1) {
+      canvas.drawCircle(stroke.single, 1.5, paint..style = PaintingStyle.fill);
+      paint.style = PaintingStyle.stroke;
+      continue;
+    }
+    for (var index = 1; index < stroke.length; index++) {
+      canvas.drawLine(stroke[index - 1], stroke[index], paint);
+    }
   }
 }
 

@@ -241,7 +241,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (!mounted) return;
 
         if (updatedUser != null) {
-          Provider.of<AuthProvider>(
+          await Provider.of<AuthProvider>(
             context,
             listen: false,
           ).setUser(updatedUser);

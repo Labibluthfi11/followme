@@ -18,8 +18,10 @@ import 'absensi_masuk_screen.dart';
 import 'absensi_pulang_screen.dart';
 import 'absensi_sakit_form_screen.dart';
 import 'absensi_telat_form_screen.dart';
+import 'attendance_correction_request_screen.dart';
 import 'early_leave_request_screen.dart';
 import 'attendance_history_screen.dart';
+import 'hrd_approval_screen.dart';
 
 const _ink = FollowMeTokens.ink;
 const _mutedInk = FollowMeTokens.mutedInk;
@@ -59,6 +61,9 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
   List<Absensi> _monthlyAttendanceRecords = [];
   bool _isLoadingMonthlyStats = false;
   String? _monthlyStatsError;
+  bool _isLoadingApprovalCount = false;
+  int? _pendingApprovalCount;
+  String? _approvalCountError;
 
   @override
   void initState() {
@@ -75,6 +80,7 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
         if (!DemoPreview.enabled) {
           _refreshProfile();
           _refreshMonthlyStats();
+          _refreshPendingApprovalCount();
           UpdateService.checkForUpdate(context);
         }
       }
@@ -102,7 +108,37 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
       _refreshProfile(),
       provider.refreshAbsensi(),
       _refreshMonthlyStats(),
+      _refreshPendingApprovalCount(),
     ]);
+  }
+
+  Future<void> _refreshPendingApprovalCount() async {
+    final user = context.read<AuthProvider>().user;
+    if (user?.role != 'hrd' && user?.role != 'admin') return;
+
+    setState(() {
+      _isLoadingApprovalCount = true;
+      _approvalCountError = null;
+    });
+
+    final result = await context.read<ApiService>().fetchHrdApprovalRequests(
+      status: 'pending',
+      page: 1,
+    );
+    if (!mounted) return;
+
+    final meta = result['meta'];
+    final count = meta is Map ? int.tryParse('${meta['pending_count']}') : null;
+    setState(() {
+      _isLoadingApprovalCount = false;
+      if (result['success'] == true && count != null) {
+        _pendingApprovalCount = count;
+      } else {
+        _approvalCountError =
+            result['message']?.toString() ??
+            'Jumlah antrean approval tidak tersedia.';
+      }
+    });
   }
 
   Future<void> _refreshMonthlyStats() async {
@@ -512,6 +548,10 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
               ],
               const SizedBox(height: 8),
               _buildAttendanceCard(attendance, isCheckedIn, isCheckedOut),
+              if (user?.role == 'hrd' || user?.role == 'admin') ...[
+                const SizedBox(height: 18),
+                _buildHrdApprovalCard(),
+              ],
               const SizedBox(height: 22),
               _buildSectionTitle(
                 'Akses cepat',
@@ -635,13 +675,47 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
                             letterSpacing: -0.5,
                           ),
                         ),
-                        Text(
-                          department,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                department,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            if (user?.role == 'hrd' ||
+                                user?.role == 'admin') ...[
+                              const SizedBox(width: 7),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.24),
+                                  ),
+                                ),
+                                child: Text(
+                                  user?.role == 'hrd' ? 'HRD' : 'ADMIN',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.7,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),
@@ -744,6 +818,7 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
         height: 52,
         child: hasPhoto
             ? Image.network(
+                key: ValueKey('${user?.profilePhotoPath}:$photoUrl'),
                 photoUrl,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) =>
@@ -1067,10 +1142,12 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
   }
 
   Widget _buildLeaveBalance(User user) {
-    final remaining = user.sisaCuti ?? 12;
-    final used = user.totalCutiDiambil ?? 0;
+    final isEligible = user.cutiTahunanEligible == true;
+    final remaining = isEligible ? (user.sisaCuti ?? 0) : 0;
+    final used = isEligible ? (user.totalCutiDiambil ?? 0) : 0;
     final total = remaining + used;
     final progress = total == 0 ? 0.0 : (used / total).clamp(0.0, 1.0);
+    final eligibilityDate = user.tanggalBerhakCutiTahunan;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1099,9 +1176,11 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Sisa cuti tahunan',
-                  style: TextStyle(
+                Text(
+                  isEligible
+                      ? 'Sisa cuti tahunan'
+                      : 'Belum berhak cuti tahunan',
+                  style: const TextStyle(
                     color: _mutedInk,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -1120,11 +1199,11 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.only(left: 5, bottom: 4),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 5, bottom: 4),
                       child: Text(
-                        'hari tersisa',
-                        style: TextStyle(
+                        isEligible ? 'hari tersisa' : 'hari',
+                        style: const TextStyle(
                           color: _mutedInk,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -1143,6 +1222,19 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
                     color: _ink,
                   ),
                 ),
+                if (!isEligible) ...[
+                  const SizedBox(height: 7),
+                  Text(
+                    eligibilityDate == null
+                        ? 'Tanggal mulai kerja belum dicatat HRD'
+                        : 'Mulai berhak: ${_formatEligibilityDate(eligibilityDate)}',
+                    style: const TextStyle(
+                      color: _mutedInk,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1171,6 +1263,12 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
         ],
       ),
     );
+  }
+
+  String _formatEligibilityDate(String value) {
+    final date = DateTime.tryParse(value);
+    if (date == null) return value;
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 
   Widget _buildSectionTitle(
@@ -1247,6 +1345,19 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
           MaterialPageRoute(builder: (_) => const AbsensiLemburScreen()),
         ),
       ),
+      _DashboardService(
+        title: 'Koreksi absensi',
+        subtitle: 'Ajukan perbaikan jam hadir',
+        icon: Icons.edit_calendar_rounded,
+        background: const Color(0xFFE4EAF4),
+        foreground: const Color(0xFF4F6282),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const AttendanceCorrectionRequestScreen(),
+          ),
+        ),
+      ),
       if (user?.employmentType.toLowerCase() != 'organik')
         _DashboardService(
           title: 'Lapor telat',
@@ -1268,8 +1379,10 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) =>
-                const SakitFormScreen(initialTipePengajuan: 'sakit'),
+            builder: (_) => const SakitFormScreen(
+              initialTipePengajuan: 'sakit',
+              lockTipePengajuan: true,
+            ),
           ),
         ),
       ),
@@ -1282,7 +1395,10 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => const SakitFormScreen(initialTipePengajuan: 'izin'),
+            builder: (_) => const SakitFormScreen(
+              initialTipePengajuan: 'izin',
+              lockTipePengajuan: true,
+            ),
           ),
         ),
       ),
@@ -1304,6 +1420,109 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
               .toList(),
         );
       },
+    );
+  }
+
+  Widget _buildHrdApprovalCard() {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const HrdApprovalScreen()),
+        ),
+        child: Ink(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: FollowMeTokens.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: const Color(0xFFDCE8F4)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF245B9A).withValues(alpha: 0.06),
+                blurRadius: 18,
+                offset: const Offset(0, 7),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE7F1FC),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: const Icon(
+                  Icons.fact_check_rounded,
+                  color: Color(0xFF2868A4),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Approval HRD',
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _approvalCountError ??
+                          (_pendingApprovalCount == null
+                              ? 'Tinjau pengajuan karyawan'
+                              : '$_pendingApprovalCount pengajuan menunggu'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: _mutedInk,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_isLoadingApprovalCount)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (_pendingApprovalCount case final count? when count > 0)
+                Container(
+                  constraints: const BoxConstraints(minWidth: 30),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF1D8),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$count',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFF9B6518),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                )
+              else
+                const Icon(Icons.chevron_right_rounded, color: _mutedInk),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

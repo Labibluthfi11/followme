@@ -69,6 +69,10 @@ class _HomeScreenState extends State<HomeScreen> {
           HrServicesScreen(
             employmentType:
                 authProvider.user?.employmentType.toLowerCase() ?? 'freelance',
+            annualLeaveEligible: authProvider.user?.cutiTahunanEligible == true,
+            annualLeaveEligibilityDate:
+                authProvider.user?.tanggalBerhakCutiTahunan,
+            annualLeaveRemaining: authProvider.user?.sisaCuti ?? 0,
           ),
           NotificationsPage(
             apiService: apiService,

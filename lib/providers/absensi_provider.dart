@@ -526,6 +526,46 @@ class AbsensiProvider with ChangeNotifier {
     required File fileBukti,
     required String catatan,
     required String catatanPanggilan,
+    required String submissionType,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    return _submitPermissionOrLeave(
+      isCuti: false,
+      fileBukti: fileBukti,
+      catatan: catatan,
+      catatanPanggilan: catatanPanggilan,
+      submissionType: submissionType,
+      startDate: startDate,
+      endDate: endDate,
+    );
+  }
+
+  Future<Map<String, dynamic>> absenCuti({
+    required File fileBukti,
+    required String catatan,
+    required String catatanPanggilan,
+    required String submissionType,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    return _submitPermissionOrLeave(
+      isCuti: true,
+      fileBukti: fileBukti,
+      catatan: catatan,
+      catatanPanggilan: catatanPanggilan,
+      submissionType: submissionType,
+      startDate: startDate,
+      endDate: endDate,
+    );
+  }
+
+  Future<Map<String, dynamic>> _submitPermissionOrLeave({
+    required bool isCuti,
+    required File fileBukti,
+    required String catatan,
+    required String catatanPanggilan,
+    required String submissionType,
     DateTime? startDate,
     DateTime? endDate,
   }) async {
@@ -547,10 +587,12 @@ class AbsensiProvider with ChangeNotifier {
       );
 
       final uploadStopwatch = Stopwatch()..start();
-      result = await _apiService.absenIzin(
+      final submit = isCuti ? _apiService.absenCuti : _apiService.absenIzin;
+      result = await submit(
         fileBukti: compressedFileBukti,
         catatan: catatan,
         catatanPanggilan: catatanPanggilan,
+        submissionType: submissionType,
         startDate: startDate,
         endDate: endDate,
         onProgress: (sent, total) {
