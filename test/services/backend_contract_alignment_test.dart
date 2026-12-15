@@ -9,9 +9,11 @@ import 'package:absensi_app/models/notification_model.dart';
 import 'package:absensi_app/models/user_model.dart';
 import 'package:absensi_app/pages/notifications_page.dart';
 import 'package:absensi_app/providers/auth_provider.dart';
+import 'package:absensi_app/screens/home/payroll_slips_screen.dart';
 import 'package:absensi_app/services/notification_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -349,6 +351,68 @@ void main() {
         (request) => request.uri.path.endsWith('/payroll/slips'),
       ),
       isTrue,
+    );
+  });
+
+  testWidgets('refreshes the payroll slip list while the page is open', (
+    tester,
+  ) async {
+    await initializeDateFormatting('id_ID');
+    final slip = {
+      'id': 42,
+      'slip_number': 'SLIP-2026-W1-42',
+      'year': 2026,
+      'month': 12,
+      'period_number': 1,
+      'start_date': '2026-12-01',
+      'end_date': '2026-12-15',
+      'work_days': 10,
+      'gross_pay': 1200000,
+      'late_deduction': 0,
+      'other_deductions': 0,
+      'net_pay': 1200000,
+      'paid_at': '2026-12-15T09:00:00+07:00',
+      'payment_reference': 'PAY-2026-001',
+      'signed_at': null,
+    };
+    final adapter = _RecordingAdapter(
+      [],
+      responsesByPath: {
+        '/api/v1/payroll/slips': [
+          const _MockResponse(200, {'success': true, 'data': []}),
+          _MockResponse(200, {
+            'success': true,
+            'data': [slip],
+          }),
+        ],
+      },
+    );
+
+    await tester.pumpWidget(
+      Provider<ApiService>.value(
+        value: ApiService.withDio(_createDio(adapter)),
+        child: const MaterialApp(home: PayrollSlipsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Belum ada slip gaji yang tersedia. Slip akan muncul setelah payroll dikonfirmasi dibayar oleh HRD.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Periode 12/2026 • Minggu 1'), findsOneWidget);
+    expect(find.text('SLIP-2026-W1-42 • 10 hari kerja'), findsOneWidget);
+    expect(
+      adapter.requests.where((request) {
+        return request.uri.path.endsWith('/payroll/slips');
+      }),
+      hasLength(2),
     );
   });
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'dart:typed_data';
 
@@ -21,6 +22,8 @@ class PayrollSlipsScreen extends StatefulWidget {
 class _PayrollSlipsScreenState extends State<PayrollSlipsScreen> {
   late Future<List<PayrollSlipModel>> _slipsFuture;
   final Set<int> _downloadingIds = {};
+  Timer? _refreshTimer;
+  bool _isRefreshing = false;
   final _currency = NumberFormat.currency(
     locale: 'id_ID',
     symbol: 'Rp ',
@@ -31,6 +34,16 @@ class _PayrollSlipsScreenState extends State<PayrollSlipsScreen> {
   void initState() {
     super.initState();
     _slipsFuture = _loadSlips();
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _refreshAutomatically(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
   }
 
   Future<List<PayrollSlipModel>> _loadSlips() async {
@@ -40,8 +53,32 @@ class _PayrollSlipsScreenState extends State<PayrollSlipsScreen> {
   }
 
   Future<void> _refresh() async {
-    setState(() => _slipsFuture = _loadSlips());
-    await _slipsFuture;
+    if (_isRefreshing) return;
+    _isRefreshing = true;
+    final request = _loadSlips();
+    setState(() {
+      _slipsFuture = request;
+    });
+    try {
+      await request;
+    } finally {
+      _isRefreshing = false;
+    }
+  }
+
+  void _refreshAutomatically() {
+    if (!mounted || _isRefreshing) return;
+    _isRefreshing = true;
+    final request = _loadSlips();
+    setState(() {
+      _slipsFuture = request;
+    });
+    request.then<void>(
+      (_) => _isRefreshing = false,
+      onError: (Object error, StackTrace stackTrace) {
+        _isRefreshing = false;
+      },
+    );
   }
 
   Future<void> _download(PayrollSlipModel slip) async {
