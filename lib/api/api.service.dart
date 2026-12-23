@@ -388,6 +388,69 @@ class ApiService {
   }
 
   // =========================================================================
+  // SECTION FACE ENROLLMENT
+  // =========================================================================
+
+  static const String faceConsentVersion = '2026-12-15-v1';
+
+  Future<Map<String, dynamic>> getFaceEnrollmentStatus() async {
+    try {
+      final response = await _dio.get('face/enrollment');
+      return {
+        'success': true,
+        'data': Map<String, dynamic>.from(response.data['data'] as Map),
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal memuat status pendaftaran wajah');
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> submitFaceEnrollment({
+    required File photo,
+  }) async {
+    try {
+      final response = await _dio.post(
+        'face/enrollment',
+        data: FormData.fromMap({
+          'foto': await MultipartFile.fromFile(
+            photo.path,
+            filename: photo.path.split('/').last,
+          ),
+          'consent': '1',
+          'consent_version': faceConsentVersion,
+        }),
+        options: Options(contentType: 'multipart/form-data'),
+      );
+      return {
+        'success': true,
+        'message': response.data['message'],
+        'data': response.data['data'],
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal mendaftarkan wajah');
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> withdrawFaceEnrollment() async {
+    try {
+      final response = await _dio.delete('face/enrollment');
+      return {
+        'success': true,
+        'message': response.data['message'],
+        'data': response.data['data'],
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal menghapus data wajah');
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  // =========================================================================
   // SECTION ABSENSI
   // =========================================================================
 
