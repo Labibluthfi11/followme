@@ -1,4 +1,6 @@
 class PayrollSlipModel {
+  static const int monthlyPeriodNumber = 3;
+
   const PayrollSlipModel({
     required this.id,
     required this.slipNumber,
@@ -35,7 +37,9 @@ class PayrollSlipModel {
 
   bool get isSigned => signedAt != null;
 
-  String get periodLabel => 'Periode $month/$year • Minggu $periodNumber';
+  String get periodLabel => periodNumber == monthlyPeriodNumber
+      ? 'Periode $month/$year • Bulanan'
+      : 'Periode $month/$year • Minggu $periodNumber';
 
   factory PayrollSlipModel.fromJson(Map<String, dynamic> json) {
     return PayrollSlipModel(
