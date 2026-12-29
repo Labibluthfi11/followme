@@ -21,6 +21,7 @@ import 'absensi_telat_form_screen.dart';
 import 'attendance_correction_request_screen.dart';
 import 'early_leave_request_screen.dart';
 import 'attendance_history_screen.dart';
+import 'face_enrollment_screen.dart';
 import 'hrd_approval_screen.dart';
 
 const _ink = FollowMeTokens.ink;
@@ -1334,6 +1335,17 @@ class _HomeDashboardContentState extends State<HomeDashboardContent> {
 
   Widget _buildServiceGrid(User? user) {
     final services = <_DashboardService>[
+      _DashboardService(
+        title: 'Verifikasi wajah',
+        subtitle: 'Daftar atau kelola wajah',
+        icon: Icons.face_retouching_natural,
+        background: const Color(0xFFE9F2D8),
+        foreground: const Color(0xFF52743B),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const FaceEnrollmentScreen()),
+        ),
+      ),
       _DashboardService(
         title: 'Lembur',
         subtitle: 'Catat jam lembur',
