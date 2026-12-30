@@ -8,9 +8,18 @@ import 'employee_hr_requests_screen.dart';
 import 'payroll_slips_screen.dart';
 
 class HrServicesScreen extends StatelessWidget {
-  const HrServicesScreen({super.key, required this.employmentType});
+  const HrServicesScreen({
+    super.key,
+    required this.employmentType,
+    this.annualLeaveEligible = false,
+    this.annualLeaveEligibilityDate,
+    this.annualLeaveRemaining = 0,
+  });
 
   final String employmentType;
+  final bool annualLeaveEligible;
+  final String? annualLeaveEligibilityDate;
+  final int annualLeaveRemaining;
 
   static const _background = Color(0xFFF5F4F0);
   static const _ink = Color(0xFF172B3A);
@@ -32,22 +41,45 @@ class HrServicesScreen extends StatelessWidget {
         available: true,
         onTap: () => _open(
           context,
-          const SakitFormScreen(initialTipePengajuan: 'sakit'),
+          const SakitFormScreen(
+            initialTipePengajuan: 'sakit',
+            lockTipePengajuan: true,
+          ),
         ),
       ),
       _HrService(
-        title: _isOrganik ? 'Pengajuan cuti' : 'Pengajuan izin',
-        subtitle: _isOrganik
-            ? 'Ajukan cuti sesuai pilihan yang tersedia'
-            : 'Ajukan izin tidak masuk',
+        title: 'Pengajuan izin',
+        subtitle: 'Ajukan izin tanpa menggunakan kuota cuti tahunan',
         icon: Icons.event_note_rounded,
         color: const Color(0xFF3A7565),
         available: true,
         onTap: () => _open(
           context,
-          SakitFormScreen(initialTipePengajuan: _isOrganik ? 'cuti' : 'izin'),
+          const SakitFormScreen(
+            initialTipePengajuan: 'izin',
+            lockTipePengajuan: true,
+          ),
         ),
       ),
+      if (_isOrganik)
+        _HrService(
+          title: 'Pengajuan cuti',
+          subtitle: annualLeaveEligible
+              ? 'Sisa Cuti Tahunan: $annualLeaveRemaining hari. Cuti khusus mengikuti ketentuannya.'
+              : annualLeaveEligibilityDate == null
+              ? 'Cuti khusus tersedia; tanggal mulai kerja perlu dicatat HRD untuk hak Cuti Tahunan.'
+              : 'Cuti khusus tersedia; Cuti Tahunan mulai ${annualLeaveEligibilityDate!}.',
+          icon: Icons.beach_access_rounded,
+          color: const Color(0xFF315F8C),
+          available: true,
+          onTap: () => _open(
+            context,
+            const SakitFormScreen(
+              initialTipePengajuan: 'cuti',
+              lockTipePengajuan: true,
+            ),
+          ),
+        ),
       _HrService(
         title: 'Pengajuan lembur',
         subtitle: 'Catat jam dan hasil kerja lembur',
@@ -95,10 +127,8 @@ class HrServicesScreen extends StatelessWidget {
         icon: Icons.account_balance_wallet_rounded,
         color: const Color(0xFF765F9D),
         available: true,
-        onTap: () => _open(
-          context,
-          const EmployeeHrRequestsScreen(initialLoan: true),
-        ),
+        onTap: () =>
+            _open(context, const EmployeeHrRequestsScreen(initialLoan: true)),
       ),
     ];
 

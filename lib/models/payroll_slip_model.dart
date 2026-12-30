@@ -1,4 +1,6 @@
 class PayrollSlipModel {
+  static const int monthlyPeriodNumber = 3;
+
   const PayrollSlipModel({
     required this.id,
     required this.slipNumber,
@@ -14,6 +16,7 @@ class PayrollSlipModel {
     required this.netPay,
     this.paidAt,
     this.paymentReference,
+    this.signedAt,
   });
 
   final int id;
@@ -30,8 +33,13 @@ class PayrollSlipModel {
   final int netPay;
   final DateTime? paidAt;
   final String? paymentReference;
+  final DateTime? signedAt;
 
-  String get periodLabel => 'Periode $month/$year • Minggu $periodNumber';
+  bool get isSigned => signedAt != null;
+
+  String get periodLabel => periodNumber == monthlyPeriodNumber
+      ? 'Periode $month/$year • Bulanan'
+      : 'Periode $month/$year • Minggu $periodNumber';
 
   factory PayrollSlipModel.fromJson(Map<String, dynamic> json) {
     return PayrollSlipModel(
@@ -51,6 +59,9 @@ class PayrollSlipModel {
           ? null
           : DateTime.parse(json['paid_at'].toString()),
       paymentReference: json['payment_reference']?.toString(),
+      signedAt: json['signed_at'] == null
+          ? null
+          : DateTime.parse(json['signed_at'].toString()),
     );
   }
 }

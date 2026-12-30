@@ -14,6 +14,7 @@ import '../../services/security_service.dart';
 import '../../services/attendance_location_service.dart';
 import '../../widgets/location_status_card.dart';
 import '../../core/constants/app_theme.dart';
+import 'face_enrollment_screen.dart';
 
 const Color kPrimaryColor = FollowMeTokens.primary;
 const Color kBackgroundColor = FollowMeTokens.canvas;
@@ -201,6 +202,7 @@ class _AbsensiMasukScreenState extends State<AbsensiMasukScreen> {
             accuracyMeters: position.accuracy,
             radiusMeters: geofenceConfig.radiusMeters,
             maximumAccuracyMeters: geofenceConfig.maximumAccuracyMeters,
+            enforceWorkplaceGeofence: geofenceConfig.isEnforced,
           );
         });
       }
@@ -750,7 +752,12 @@ class _AbsensiMasukScreenState extends State<AbsensiMasukScreen> {
   Widget build(BuildContext context) {
     final absensiProvider = Provider.of<AbsensiProvider>(context);
     final bool locationReady =
-        _locationStatus.contains('Jitu') && _currentPosition != null;
+        _currentPosition != null &&
+        _geofenceConfig != null &&
+        AttendanceLocationService.isWithinAllowedRadius(
+          _currentPosition!,
+          config: _geofenceConfig,
+        );
     final bool hasImage = _capturedImageFile != null;
 
     final String buttonLabel = hasImage ? 'KIRIM ABSENSI' : 'BUKA KAMERA';
@@ -841,6 +848,17 @@ class _AbsensiMasukScreenState extends State<AbsensiMasukScreen> {
               ),
               const SizedBox(height: 32),
 
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const FaceEnrollmentScreen(),
+                  ),
+                ),
+                icon: const Icon(Icons.face_retouching_natural),
+                label: const Text('Daftarkan / kelola wajah'),
+              ),
+              const SizedBox(height: 16),
+
               // Interaction Card
               Container(
                 padding: const EdgeInsets.all(24),
@@ -915,6 +933,7 @@ class _AbsensiMasukScreenState extends State<AbsensiMasukScreen> {
                       isLoading: _locationStatus == 'Memuat lokasi...',
                       message: _locationStatus,
                       radiusMeters: _geofenceConfig?.radiusMeters,
+                      geofenceEnforced: _geofenceConfig?.isEnforced ?? true,
                       onRetry: !locationReady && !absensiProvider.isLoading
                           ? _checkLocation
                           : null,

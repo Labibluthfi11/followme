@@ -14,6 +14,8 @@ import '../../services/security_service.dart';
 import '../../services/attendance_location_service.dart';
 import '../../widgets/location_status_card.dart';
 import '../../core/constants/app_theme.dart';
+import 'checkout_celebration_sticker.dart';
+import 'face_enrollment_screen.dart';
 
 const Color kPrimaryColor = FollowMeTokens.primary;
 const Color kBackgroundColor = FollowMeTokens.canvas;
@@ -212,6 +214,7 @@ class _AbsensiPulangScreenState extends State<AbsensiPulangScreen> {
             accuracyMeters: position.accuracy,
             radiusMeters: geofenceConfig.radiusMeters,
             maximumAccuracyMeters: geofenceConfig.maximumAccuracyMeters,
+            enforceWorkplaceGeofence: geofenceConfig.isEnforced,
           );
         });
       }
@@ -533,19 +536,8 @@ class _AbsensiPulangScreenState extends State<AbsensiPulangScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.pink.shade50,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.volunteer_activism_rounded,
-                        color: Colors.pink.shade400,
-                        size: 60,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
+                    const CheckoutCelebrationSticker(),
+                    const SizedBox(height: 14),
                     const Text(
                       'Check-out berhasil',
                       style: TextStyle(
@@ -558,7 +550,7 @@ class _AbsensiPulangScreenState extends State<AbsensiPulangScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Waktu pulang Anda berhasil dicatat.',
+                      'Absen kelar! Kasur sudah kangen dari tadi.',
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         color: Colors.grey.shade700,
@@ -705,7 +697,12 @@ class _AbsensiPulangScreenState extends State<AbsensiPulangScreen> {
   Widget build(BuildContext context) {
     final absensiProvider = Provider.of<AbsensiProvider>(context);
     final bool locationReady =
-        _locationStatus.contains('Jitu') && _currentPosition != null;
+        _currentPosition != null &&
+        _geofenceConfig != null &&
+        AttendanceLocationService.isWithinAllowedRadius(
+          _currentPosition!,
+          config: _geofenceConfig,
+        );
     const Color headerColor = kErrorColor;
 
     final bool canSubmit = _isPhotoTaken && locationReady;
@@ -793,6 +790,17 @@ class _AbsensiPulangScreenState extends State<AbsensiPulangScreen> {
               ),
               const SizedBox(height: 32),
 
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const FaceEnrollmentScreen(),
+                  ),
+                ),
+                icon: const Icon(Icons.face_retouching_natural),
+                label: const Text('Daftarkan / kelola wajah'),
+              ),
+              const SizedBox(height: 16),
+
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
@@ -866,6 +874,7 @@ class _AbsensiPulangScreenState extends State<AbsensiPulangScreen> {
                       isLoading: _locationStatus == 'Memuat lokasi...',
                       message: _locationStatus,
                       radiusMeters: _geofenceConfig?.radiusMeters,
+                      geofenceEnforced: _geofenceConfig?.isEnforced ?? true,
                       onRetry: !locationReady && !absensiProvider.isLoading
                           ? _checkLocation
                           : null,

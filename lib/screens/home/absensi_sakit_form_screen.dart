@@ -155,12 +155,14 @@ class SakitFormScreen extends StatefulWidget {
   final int? resubmitId;
   final Absensi? existingAbsensi;
   final String? initialTipePengajuan;
+  final bool lockTipePengajuan;
 
   const SakitFormScreen({
     super.key,
     this.resubmitId,
     this.existingAbsensi,
     this.initialTipePengajuan,
+    this.lockTipePengajuan = false,
   });
 
   @override
@@ -565,11 +567,28 @@ class _SakitFormScreenState extends State<SakitFormScreen> {
           listen: false,
         ).user?.employmentType.toLowerCase() ??
         'freelance';
+    final annualLeaveEligible =
+        Provider.of<AuthProvider>(
+          context,
+          listen: false,
+        ).user?.cutiTahunanEligible ==
+        true;
 
     if (_tipePengajuan == 'cuti' && userType != 'organik') {
       setState(() => _isSubmitting = false);
       _showSnackBar(
-        'Fitur Cuti hanya tersedia untuk karyawan Organik.',
+        'Pengajuan cuti hanya tersedia untuk karyawan Organik.',
+        isSuccess: false,
+      );
+      return;
+    }
+
+    if (_tipePengajuan == 'cuti' &&
+        _jenisCuti == 'cuti_tahunan' &&
+        !annualLeaveEligible) {
+      setState(() => _isSubmitting = false);
+      _showSnackBar(
+        'Cuti Tahunan baru tersedia setelah genap satu tahun kerja dan tanggal mulai kerja tercatat.',
         isSuccess: false,
       );
       return;
@@ -645,10 +664,11 @@ class _SakitFormScreenState extends State<SakitFormScreen> {
           endDate: _endDate,
         );
       } else if (_tipePengajuan == 'cuti') {
-        result = await provider.absenIzin(
+        result = await provider.absenCuti(
           fileBukti: _pickedFile!,
           catatan: _catatanController.text,
           catatanPanggilan: _jenisCuti,
+          submissionType: _jenisCuti,
           startDate: _startDate,
           endDate: _endDate,
         );
@@ -657,6 +677,7 @@ class _SakitFormScreenState extends State<SakitFormScreen> {
           fileBukti: _pickedFile!,
           catatan: _catatanController.text,
           catatanPanggilan: _catatanPanggilanController.text,
+          submissionType: 'izin_biasa',
           startDate: _startDate,
           endDate: _endDate,
         );
@@ -822,13 +843,15 @@ class _SakitFormScreenState extends State<SakitFormScreen> {
     final userType =
         Provider.of<AuthProvider>(context).user?.employmentType.toLowerCase() ??
         'freelance';
-    final sisaCuti = Provider.of<AuthProvider>(context).user?.sisaCuti ?? 12;
+    final currentUser = Provider.of<AuthProvider>(context).user;
+    final annualLeaveEligible = currentUser?.cutiTahunanEligible == true;
+    final sisaCuti = annualLeaveEligible ? (currentUser?.sisaCuti ?? 0) : 0;
 
-    if (userType == 'organik' && _tipePengajuan == 'izin') {
-      _tipePengajuan = 'sakit';
-    }
     if (userType != 'organik' && _tipePengajuan == 'cuti') {
       _tipePengajuan = 'sakit';
+    }
+    if (!annualLeaveEligible && _jenisCuti == 'cuti_tahunan') {
+      _jenisCuti = 'cuti_melahirkan';
     }
 
     return PopScope(
@@ -965,17 +988,41 @@ class _SakitFormScreenState extends State<SakitFormScreen> {
                                 ),
                               ),
                               const SizedBox(height: 16),
-                              Row(
-                                children: [
-                                  Expanded(
+                              if (widget.lockTipePengajuan)
+                                AbsorbPointer(
+                                  child: SizedBox(
+                                    width: 180,
                                     child: _buildChoiceCard(
-                                      'Sakit',
-                                      'sakit',
-                                      const Color(0xFFEF4444),
-                                      Icons.local_hospital_rounded,
+                                      switch (_tipePengajuan) {
+                                        'izin' => 'Izin',
+                                        'cuti' => 'Cuti',
+                                        _ => 'Sakit',
+                                      },
+                                      _tipePengajuan,
+                                      switch (_tipePengajuan) {
+                                        'izin' => const Color(0xFF8B5CF6),
+                                        'cuti' => const Color(0xFF10B981),
+                                        _ => const Color(0xFFEF4444),
+                                      },
+                                      switch (_tipePengajuan) {
+                                        'izin' => Icons.event_note_rounded,
+                                        'cuti' => Icons.beach_access_rounded,
+                                        _ => Icons.local_hospital_rounded,
+                                      },
                                     ),
                                   ),
-                                  if (userType != 'organik') ...[
+                                )
+                              else
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildChoiceCard(
+                                        'Sakit',
+                                        'sakit',
+                                        const Color(0xFFEF4444),
+                                        Icons.local_hospital_rounded,
+                                      ),
+                                    ),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: _buildChoiceCard(
@@ -985,20 +1032,19 @@ class _SakitFormScreenState extends State<SakitFormScreen> {
                                         Icons.event_note_rounded,
                                       ),
                                     ),
-                                  ],
-                                  if (userType == 'organik') ...[
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: _buildChoiceCard(
-                                        'Cuti',
-                                        'cuti',
-                                        const Color(0xFF10B981),
-                                        Icons.beach_access_rounded,
+                                    if (userType == 'organik') ...[
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: _buildChoiceCard(
+                                          'Cuti',
+                                          'cuti',
+                                          const Color(0xFF10B981),
+                                          Icons.beach_access_rounded,
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   ],
-                                ],
-                              ),
+                                ),
                               const SizedBox(height: 32),
                               const Text(
                                 'Rentang Waktu',
@@ -1123,6 +1169,11 @@ class _SakitFormScreenState extends State<SakitFormScreen> {
                                         fontWeight: FontWeight.w600,
                                       ),
                                       items: _cutiConfig.entries
+                                          .where(
+                                            (entry) =>
+                                                annualLeaveEligible ||
+                                                entry.key != 'cuti_tahunan',
+                                          )
                                           .map(
                                             (e) => DropdownMenuItem(
                                               value: e.key,

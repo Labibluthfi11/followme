@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-release-${{ github.ref }}
@@ -28,7 +28,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.38.4'
           cache: true
 
       - name: Configure release signing
@@ -36,20 +36,30 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           test -n "$ANDROID_KEYSTORE_BASE64"
           test -n "$ANDROID_KEYSTORE_PASSWORD"
           test -n "$ANDROID_KEY_ALIAS"
-          test -n "$ANDROID_KEY_PASSWORD"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.p12
+          chmod 600 android/upload-keystore.p12
+          keytool -importkeystore -noprompt \
+            -srckeystore android/upload-keystore.p12 \
+            -srcstoretype PKCS12 \
+            -srcstorepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -srcalias "$ANDROID_KEY_ALIAS" \
+            -destkeystore android/upload-keystore.jks \
+            -deststoretype JKS \
+            -deststorepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -destkeypass "$ANDROID_KEYSTORE_PASSWORD" \
+            -destalias "$ANDROID_KEY_ALIAS"
+          rm android/upload-keystore.p12
           chmod 600 android/upload-keystore.jks
           {
             printf 'storeFile=upload-keystore.jks\n'
             printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
             printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
-            printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
+            printf 'keyPassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
           } > android/key.properties
           chmod 600 android/key.properties
 
@@ -81,13 +91,51 @@ jobs:
           assert manifest["build_number"] == int(build), "Manifest build_number does not match pubspec.yaml"
           PY
 
+      - name: Prepare release APK asset
+        run: |
+          version_line="$(grep '^version:' pubspec.yaml | awk '{print $2}')"
+          version="${version_line%%+*}"
+          build_number="${version_line##*+}"
+          cp -- build/app/outputs/flutter-apk/app-release.apk \
+            build/app/outputs/flutter-apk/followme-latest.apk
+          cp -- build/app/outputs/flutter-apk/app-release.apk \
+            "build/app/outputs/flutter-apk/followme-${version}-${build_number}.apk"
+
       - name: Publish release artifact
         uses: actions/upload-artifact@v4
         with:
           name: followme-android-${{ github.sha }}
           path: |
             build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/followme-*.apk
             build/app/outputs/symbols/
             deployment/update.json
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish signed APK release for production deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version_line="$(grep '^version:' pubspec.yaml | awk '{print $2}')"
+          version="${version_line%%+*}"
+          build_number="${version_line##*+}"
+          tag="followme-v${version}-${build_number}"
+          apk="build/app/outputs/flutter-apk/followme-latest.apk"
+          versioned_apk="build/app/outputs/flutter-apk/followme-${version}-${build_number}.apk"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" "$versioned_apk" deployment/update.json \
+              --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" "$apk" "$versioned_apk" deployment/update.json \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Followme ${version} (${build_number})" \
+              --notes "Signed APK and updater manifest for the Sistem Absensi production deployment."
+          fi
+          assets="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          if printf '%s\n' "$assets" | grep -Fxq app-release.apk; then
+            gh release delete-asset "$tag" app-release.apk \
+              --repo "$GITHUB_REPOSITORY" --yes
+          fi

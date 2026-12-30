@@ -20,6 +20,7 @@ class ApiService {
   final Dio _dio;
   final _storage = const FlutterSecureStorage();
   static const String _authTokenKey = 'auth_token';
+  Future<void> Function()? onUnauthorized;
 
   ApiService({Dio? dio})
     : _dio =
@@ -49,17 +50,20 @@ class ApiService {
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
-          if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
-          }
           return handler.next(options);
         },
         onError: (DioException e, handler) async {
-          if (e.response?.statusCode == 401) {
+          if (e.response?.statusCode == 401 &&
+              _hasBearerToken(e.requestOptions.headers)) {
             debugPrint(
               'Unauthorized request. Token might be expired or invalid. Attempting to clear token.',
             );
-            await _deleteToken();
+            final unauthorizedHandler = onUnauthorized;
+            if (unauthorizedHandler == null) {
+              await _deleteToken();
+            } else {
+              await unauthorizedHandler();
+            }
           }
           return handler.next(e);
         },
@@ -69,6 +73,18 @@ class ApiService {
 
   @visibleForTesting
   ApiService.withDio(this._dio);
+
+  bool _hasBearerToken(Map<String, dynamic> headers) {
+    for (final entry in headers.entries) {
+      final value = entry.value;
+      if (entry.key.toLowerCase() == 'authorization' &&
+          value is String &&
+          value.toLowerCase().startsWith('bearer ')) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   // =========================================================================
   // SECTION AUTH
@@ -138,6 +154,20 @@ class ApiService {
     } finally {
       await _deleteToken();
     }
+  }
+
+  Future<void> registerFcmToken({
+    required String token,
+    required String platform,
+  }) async {
+    await _dio.put(
+      'user/fcm-token',
+      data: {'token': token, 'platform': platform},
+    );
+  }
+
+  Future<void> unregisterFcmToken({required String token}) async {
+    await _dio.delete('user/fcm-token', data: {'token': token});
   }
 
   Future<Map<String, dynamic>> sendOtp({required String email}) async {
@@ -273,9 +303,6 @@ class ApiService {
       }
       throw const FormatException('Empty user response from API.');
     } on DioException catch (e) {
-      if (e.response?.statusCode == 401) {
-        await _deleteToken();
-      }
       final error = _handleDioError(e, 'Gagal memuat data akun.');
       throw AppException(
         message: error['message'] as String,
@@ -355,6 +382,69 @@ class ApiService {
             'Waduh, mau ubah-ubah data ya? No-no dulu! Nama, ID karyawan, dan departemen hanya bisa diubah HRD.';
       }
       return error;
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  // =========================================================================
+  // SECTION FACE ENROLLMENT
+  // =========================================================================
+
+  static const String faceConsentVersion = '2026-12-15-v1';
+
+  Future<Map<String, dynamic>> getFaceEnrollmentStatus() async {
+    try {
+      final response = await _dio.get('face/enrollment');
+      return {
+        'success': true,
+        'data': Map<String, dynamic>.from(response.data['data'] as Map),
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal memuat status pendaftaran wajah');
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> submitFaceEnrollment({
+    required File photo,
+  }) async {
+    try {
+      final response = await _dio.post(
+        'face/enrollment',
+        data: FormData.fromMap({
+          'foto': await MultipartFile.fromFile(
+            photo.path,
+            filename: photo.path.split('/').last,
+          ),
+          'consent': '1',
+          'consent_version': faceConsentVersion,
+        }),
+        options: Options(contentType: 'multipart/form-data'),
+      );
+      return {
+        'success': true,
+        'message': response.data['message'],
+        'data': response.data['data'],
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal mendaftarkan wajah');
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> withdrawFaceEnrollment() async {
+    try {
+      final response = await _dio.delete('face/enrollment');
+      return {
+        'success': true,
+        'message': response.data['message'],
+        'data': response.data['data'],
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal menghapus data wajah');
     } catch (e) {
       return {'success': false, 'message': e.toString()};
     }
@@ -716,6 +806,50 @@ class ApiService {
     required File fileBukti,
     required String catatan,
     required String catatanPanggilan,
+    required String submissionType,
+    DateTime? startDate,
+    DateTime? endDate,
+    Function(int sent, int total)? onProgress,
+  }) {
+    return _submitPermissionOrLeave(
+      endpoint: 'absensi/izin',
+      fileBukti: fileBukti,
+      catatan: catatan,
+      catatanPanggilan: catatanPanggilan,
+      submissionType: submissionType,
+      startDate: startDate,
+      endDate: endDate,
+      onProgress: onProgress,
+    );
+  }
+
+  Future<Map<String, dynamic>> absenCuti({
+    required File fileBukti,
+    required String catatan,
+    required String catatanPanggilan,
+    required String submissionType,
+    DateTime? startDate,
+    DateTime? endDate,
+    Function(int sent, int total)? onProgress,
+  }) {
+    return _submitPermissionOrLeave(
+      endpoint: 'absensi/cuti',
+      fileBukti: fileBukti,
+      catatan: catatan,
+      catatanPanggilan: catatanPanggilan,
+      submissionType: submissionType,
+      startDate: startDate,
+      endDate: endDate,
+      onProgress: onProgress,
+    );
+  }
+
+  Future<Map<String, dynamic>> _submitPermissionOrLeave({
+    required String endpoint,
+    required File fileBukti,
+    required String catatan,
+    required String catatanPanggilan,
+    required String submissionType,
     DateTime? startDate,
     DateTime? endDate,
     Function(int sent, int total)? onProgress,
@@ -729,6 +863,7 @@ class ApiService {
         ),
         'keterangan_izin_sakit': catatan, // ✅ fix
         'catatan_admin': catatanPanggilan, // ✅ fix
+        'submission_type': submissionType,
         'status': 'izin', // ✅ tambah status
         if (startDate != null)
           'start_date': DateFormat('yyyy-MM-dd').format(startDate),
@@ -737,7 +872,7 @@ class ApiService {
       });
 
       final response = await _dio.post(
-        'absensi/izin',
+        endpoint,
         data: formData,
         onSendProgress: onProgress,
       );
@@ -1114,7 +1249,10 @@ class ApiService {
       }
       throw const FormatException('Unexpected attendance geofence response.');
     } on DioException catch (e) {
-      final error = _handleDioError(e, 'Gagal mengambil konfigurasi lokasi kerja');
+      final error = _handleDioError(
+        e,
+        'Gagal mengambil konfigurasi lokasi kerja',
+      );
       throw AppException(
         message: error['message'] as String,
         statusCode: error['statusCode'] as int?,
@@ -1137,6 +1275,159 @@ class ApiService {
       };
     } on DioException catch (e) {
       return _handleDioError(e, 'Gagal mengambil pengajuan HR');
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchHrdApprovalRequests({
+    String? status = 'pending',
+    String type = 'all',
+    String? from,
+    String? to,
+    String? employee,
+    int page = 1,
+  }) async {
+    try {
+      final response = await _dio.get(
+        'hrd/approval-requests',
+        queryParameters: {
+          if (status != null) 'status': status,
+          'type': type,
+          if (from != null && from.isNotEmpty) 'from': from,
+          if (to != null && to.isNotEmpty) 'to': to,
+          if (employee != null && employee.trim().isNotEmpty)
+            'employee': employee.trim(),
+          'page': page,
+        },
+      );
+      final dynamic data = response.data;
+      if (response.statusCode == 200 &&
+          data is Map<String, dynamic> &&
+          data['data'] is List) {
+        return {
+          'success': true,
+          'data': data['data'],
+          'meta': data['meta'] is Map<String, dynamic>
+              ? data['meta']
+              : <String, dynamic>{},
+        };
+      }
+      return {
+        'success': false,
+        'message': 'Format antrean approval tidak dikenali.',
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal memuat antrean approval HRD');
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchHrdApprovalDetail({
+    required String type,
+    required int id,
+  }) async {
+    try {
+      final response = await _dio.get('hrd/approval-requests/$type/$id');
+      final dynamic data = response.data;
+      if (response.statusCode == 200 &&
+          data is Map<String, dynamic> &&
+          data['data'] is Map<String, dynamic>) {
+        return {'success': true, 'data': data['data']};
+      }
+      return {
+        'success': false,
+        'message': 'Format detail approval tidak dikenali.',
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal memuat detail pengajuan');
+    }
+  }
+
+  Future<Map<String, dynamic>> decideHrdApproval({
+    required String type,
+    required int id,
+    required String action,
+    String? note,
+  }) async {
+    try {
+      final response = await _dio.post(
+        'hrd/approval-requests/$type/$id/decision',
+        data: {'action': action, if (note != null) 'note': note},
+      );
+      final dynamic data = response.data;
+      if (response.statusCode == 200 &&
+          data is Map<String, dynamic> &&
+          data['success'] == true) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Pengajuan berhasil diproses.',
+          'data': data['data'],
+        };
+      }
+      return {
+        'success': false,
+        'message': data is Map<String, dynamic>
+            ? data['message'] ?? 'Pengajuan gagal diproses.'
+            : 'Pengajuan gagal diproses.',
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal memproses pengajuan');
+    }
+  }
+
+  Future<Map<String, dynamic>> bulkApproveHrdRequests(
+    List<Map<String, dynamic>> items,
+  ) async {
+    try {
+      final response = await _dio.post(
+        'hrd/approval-requests/bulk-approve',
+        data: {'items': items},
+      );
+      final dynamic data = response.data;
+      if (response.statusCode == 200 && data is Map<String, dynamic>) {
+        return {
+          'success': data['success'] == true,
+          'message': data['message'] ?? 'Approval massal selesai.',
+          'data': data['data'] is List ? data['data'] : <dynamic>[],
+        };
+      }
+      return {
+        'success': false,
+        'message': 'Format hasil approval massal tidak dikenali.',
+      };
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal menyetujui pengajuan sekaligus');
+    }
+  }
+
+  Future<Map<String, dynamic>> submitAttendanceCorrection({
+    required int absensiId,
+    String? requestedCheckIn,
+    String? requestedCheckOut,
+    required String reason,
+  }) async {
+    try {
+      final response = await _dio.post(
+        'attendance-corrections',
+        data: {
+          'absensi_id': absensiId,
+          if (requestedCheckIn != null) 'requested_check_in': requestedCheckIn,
+          if (requestedCheckOut != null)
+            'requested_check_out': requestedCheckOut,
+          'reason': reason,
+        },
+      );
+      final dynamic data = response.data;
+      if (response.statusCode == 201 &&
+          data is Map<String, dynamic> &&
+          data['success'] == true) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Pengajuan koreksi terkirim.',
+          'data': data['data'],
+        };
+      }
+      return {'success': false, 'message': 'Pengajuan koreksi absensi gagal.'};
+    } on DioException catch (e) {
+      return _handleDioError(e, 'Gagal mengajukan koreksi absensi');
     }
   }
 
@@ -1235,15 +1526,49 @@ class ApiService {
       if (response.statusCode == 200 &&
           bytes != null &&
           bytes.isNotEmpty &&
-          (response.headers.value(Headers.contentTypeHeader)?.contains(
-                'application/pdf',
-              ) ??
+          (response.headers
+                  .value(Headers.contentTypeHeader)
+                  ?.contains('application/pdf') ??
               false)) {
         return Uint8List.fromList(bytes);
       }
       throw const FormatException('Unexpected payroll slip download response.');
     } on DioException catch (e) {
       final error = _handleDioError(e, 'Gagal mengunduh slip gaji');
+      throw AppException(
+        message: error['message'] as String,
+        statusCode: error['statusCode'] as int?,
+        isNetworkError: error['isNetworkError'] == true,
+        errors: error['errors'],
+      );
+    }
+  }
+
+  Future<void> signPayrollSlip(int itemId, Uint8List signaturePng) async {
+    try {
+      final response = await _dio.post(
+        'payroll/slips/$itemId/signature',
+        data: FormData.fromMap({
+          'signature': MultipartFile.fromBytes(
+            signaturePng,
+            filename: 'signature.png',
+            contentType: MediaType('image', 'png'),
+          ),
+          'acknowledged': '1',
+        }),
+      );
+      final dynamic data = response.data;
+      if (response.statusCode == 200 &&
+          data is Map<String, dynamic> &&
+          data['success'] == true) {
+        return;
+      }
+      throw const FormatException('Unexpected payroll signature response.');
+    } on DioException catch (e) {
+      final error = _handleDioError(
+        e,
+        'Gagal menyimpan tanda tangan slip gaji',
+      );
       throw AppException(
         message: error['message'] as String,
         statusCode: error['statusCode'] as int?,
